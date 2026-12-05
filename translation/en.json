@@ -43,5 +43,7 @@
     "Minutes": "Minutes",
     "Precision": "Precision",
     "Amount": "Amount",
-    "AddOptions": "Add options"
+    "AddOptions": "Add options",
+    "Correct": "Correct",
+    "Wrong": "Wrong"
 }

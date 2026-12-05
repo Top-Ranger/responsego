@@ -251,7 +251,7 @@ func (rg *randomgroup) Activate(b []byte) error {
 		}
 		td := randomgroupAdminStruct{
 			Headline:    config.Title,
-			Chart:       helper.PieChart(cv, "RandomGroup", tl.DisplayRandomGroup),
+			Chart:       helper.PieChart(cv, "RandomGroup", tl.DisplayRandomGroup, nil),
 			Answers:     split,
 			Translation: tl,
 		}

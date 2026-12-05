@@ -64,11 +64,16 @@
     <div id="_active" class="even contentbox online block grow">
       <!---Elements-->
     </div>
+
+    <div id="answerFeedback" class="hidden"></div>
   </div>
 
   <script>
     // should be function (b) {} or null
     var data_function = null;
+
+    // null = no answer yet / no correct answers, true = answered correctly, false = answered wrongly
+    var lastAnswerFeedback = null;
 
     function setOffline(b) {
       if (b) {
@@ -121,6 +126,7 @@
           for(var i = 0; i < as.length; i++) {
             eval(as[i].innerText)
           }
+          showAnswerFeedback();
         } catch (e) {
           console.log(e);
           ws.close(4000, e.toString().substring(0, 40));
@@ -169,8 +175,27 @@
       setTimeout(function(){ e.classList.add("invisible"); }, 1000);
     }
 
+    // Show the personal right/wrong feedback banner. Survives the reveal (chart)
+    // because lastAnswerFeedback is only reset when a new element is activated.
+    function showAnswerFeedback() {
+      var f = document.getElementById("answerFeedback");
+      if(lastAnswerFeedback === null) {
+        f.classList.add("hidden");
+        return;
+      }
+      f.classList.remove("hidden");
+      if(lastAnswerFeedback === true) {
+        f.textContent = "\u2713 {{.Translation.Correct}}";
+        f.className = "correct-text";
+      } else {
+        f.textContent = "\u2717 {{.Translation.Wrong}}";
+        f.className = "wrong-text";
+      }
+    }
+
     // Disable all answer buttons with ids "<prefix>_button_<i>" and highlight the chosen cell.
-    function selectSingle(prefix, i) {
+    // correctArr (optional) marks the chosen cell green (correct) or red (wrong); null = neutral.
+    function selectSingle(prefix, i, correctArr) {
       var btns = document.querySelectorAll('[id^="' + prefix + '_button_"]');
       for(var k = 0; k < btns.length; k++) {
         btns[k].disabled = true;
@@ -178,6 +203,17 @@
       var c = document.getElementById(prefix + '_cell_' + i);
       if(c !== null) {
         c.classList.add('selected');
+        if(correctArr !== null && typeof correctArr !== 'undefined') {
+          if(correctArr[i] === true) {
+            c.classList.add('correct');
+            lastAnswerFeedback = true;
+          } else {
+            c.classList.add('wrong');
+            lastAnswerFeedback = false;
+          }
+        } else {
+          lastAnswerFeedback = null;
+        }
       }
     }
 
@@ -195,11 +231,15 @@
     }
 
     // Disable the submit button and all checkboxes, highlight checked cells.
-    function lockChecks(prefix) {
+    // correctArr (optional) marks checked cells green (correct) or red (wrong); null = neutral.
+    // For multiple choice the answer is correct if all and only the correct boxes are checked.
+    function lockChecks(prefix, correctArr) {
       var b = document.getElementById(prefix + '_button');
       if(b !== null) {
         b.disabled = true;
       }
+      var allCorrect = true;
+      var anyChecked = false;
       for(var i = 0; ; i++) {
         var e = document.getElementById(prefix + '_check_' + i);
         if(e === null) {
@@ -207,11 +247,27 @@
         }
         e.disabled = true;
         if(e.checked) {
+          anyChecked = true;
           var c = document.getElementById(prefix + '_cell_' + i);
           if(c !== null) {
             c.classList.add('selected');
+            if(correctArr !== null && typeof correctArr !== 'undefined') {
+              if(correctArr[i] === true) {
+                c.classList.add('correct');
+              } else {
+                c.classList.add('wrong');
+                allCorrect = false;
+              }
+            }
           }
+        } else if(correctArr !== null && typeof correctArr !== 'undefined' && correctArr[i] === true) {
+          allCorrect = false;
         }
+      }
+      if(correctArr !== null && typeof correctArr !== 'undefined') {
+        lastAnswerFeedback = anyChecked && allCorrect;
+      } else {
+        lastAnswerFeedback = null;
       }
     }
   </script>

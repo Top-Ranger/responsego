@@ -323,6 +323,75 @@ pre {
     color: #ffffff;
 }
 
+.answer-row.correct {
+    background-color: #2E8B57;
+    color: #ffffff;
+}
+
+.answer-row.wrong {
+    background-color: var(--contra-dark);
+    color: #ffffff;
+}
+
+.option-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.option-cell input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.correct-label {
+    font-weight: normal;
+    white-space: nowrap;
+}
+
+.correct-label input {
+    accent-color: #2E8B57;
+}
+
+.correct-mark {
+    color: #2E8B57;
+    font-weight: bold;
+}
+
+.feedback {
+    min-height: 1.5rem;
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.feedback.correct-text {
+    color: #2E8B57;
+}
+
+.feedback.wrong-text {
+    color: var(--contra-dark);
+}
+
+#answerFeedback {
+    position: sticky;
+    bottom: 0.6rem;
+    align-self: center;
+    padding: 0.4rem 1.2rem;
+    font-size: 1.2rem;
+    font-weight: bold;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+#answerFeedback.correct-text {
+    background-color: #2E8B57;
+    color: #ffffff;
+}
+
+#answerFeedback.wrong-text {
+    background-color: var(--contra-dark);
+    color: #ffffff;
+}
+
 .check-row {
     justify-content: flex-start;
     cursor: pointer;

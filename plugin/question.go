@@ -23,6 +23,7 @@ import (
 	"html/template"
 	"log"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -41,10 +42,11 @@ func init() {
 const questionConfig = `
 <h1>%s</h1>
 <p><label for="Question">%s:</label> <input id="Question" type="text"></p>
+<p class="hint"><label class="correct-label"><input type="checkbox" disabled> %s</label></p>
 <div class="form-grid" id="QuestionGrid">
-    <input id="Question_1" type="text" aria-label="1">
-    <input id="Question_2" type="text" aria-label="2">
-    <input id="Question_3" type="text" aria-label="3">
+    <div class="option-cell"><input id="Question_1" type="text" aria-label="1"><label class="correct-label"><input type="checkbox" id="Question_correct_1"></label></div>
+    <div class="option-cell"><input id="Question_2" type="text" aria-label="2"><label class="correct-label"><input type="checkbox" id="Question_correct_2"></label></div>
+    <div class="option-cell"><input id="Question_3" type="text" aria-label="3"><label class="correct-label"><input type="checkbox" id="Question_correct_3"></label></div>
 </div>
 <p>
     <label for="QuestionAddCount">%s:</label> <input id="QuestionAddCount" type="number" min="1" max="96" value="3">
@@ -72,22 +74,40 @@ function questionAddOptions() {
 	var grid = document.getElementById('QuestionGrid');
 	for(var k = 0; k < n; k++) {
 		var idx = questionNextIndex();
+		var cell = document.createElement('div');
+		cell.className = 'option-cell';
 		var inp = document.createElement('input');
 		inp.type = 'text';
 		inp.id = 'Question_'+idx;
 		inp.setAttribute('aria-label', ''+idx);
-		grid.appendChild(inp);
+		var lab = document.createElement('label');
+		lab.className = 'correct-label';
+		var cb = document.createElement('input');
+		cb.type = 'checkbox';
+		cb.id = 'Question_correct_'+idx;
+		lab.appendChild(cb);
+		cell.appendChild(inp);
+		cell.appendChild(lab);
+		grid.appendChild(cell);
 	}
 }
 
 function questionData() {
 	var d = {'q': document.getElementById('Question').value};
+	var c = [];
 	for(var i = 1; ; i++) {
 		var e = document.getElementById('Question_'+i);
 		if(e === null) {
 			break;
 		}
 		d[''+i] = e.value;
+		var cb = document.getElementById('Question_correct_'+i);
+		if(cb !== null && cb.checked) {
+			c.push(''+i);
+		}
+	}
+	if(c.length > 0) {
+		d['c'] = c.join(';');
 	}
 	return JSON.stringify(d);
 }
@@ -100,10 +120,14 @@ const questionUser = `
 {{range $i, $e := .Answers}}
     <div class="answer-row" id="Question_cell_{{$i}}">
         <span class="answer-text">{{$e}}</span>
-        <button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');selectSingle('Question',{{$i}});">{{$.Translation.Submit}}</button>
+        <button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');selectSingle('Question',{{$i}},questionCorrect);">{{$.Translation.Submit}}</button>
     </div>
 {{end}}
 </div>
+<script>
+lastAnswerFeedback = null;
+var questionCorrect = {{if .AnyCorrect}}[{{range $i, $c := .Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}};
+</script>
 `
 
 var questionUserTemplate = template.Must(template.New("questionUser").Parse(questionUser))
@@ -111,6 +135,8 @@ var questionUserTemplate = template.Must(template.New("questionUser").Parse(ques
 type questionUserStruct struct {
 	Question    string
 	Answers     []string
+	Correct     []bool
+	AnyCorrect  bool
 	Translation translation.Translation
 }
 
@@ -119,7 +145,7 @@ const questionAdmin = `
 <table>
 {{range $i, $e := .Answers}}
     <tr>
-        <td>{{$e.Question}}</td>
+        <td>{{if index $.Correct $i}}<span class="correct-mark">&#10003;</span> {{end}}{{$e.Question}}</td>
 		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
@@ -127,6 +153,12 @@ const questionAdmin = `
 		<td><em>{{.Translation.Submitted}}</em></td>
 		<td><em>{{.Submitted}}</em></td>
 	</tr>
+	{{if .AnyCorrect}}
+	<tr>
+		<td><em>{{.Translation.Correct}}</em></td>
+		<td><em>{{.CorrectCount}}</em></td>
+	</tr>
+	{{end}}
 </table>
 <p><button onclick="sendData('Question', 'close')">{{.Translation.Finish}}</button></p>
 `
@@ -139,8 +171,11 @@ type questionAdminStruct struct {
 		Question string
 		Count    int
 	}
-	Submitted   int
-	Translation translation.Translation
+	Correct      []bool
+	AnyCorrect   bool
+	CorrectCount int
+	Submitted    int
+	Translation  translation.Translation
 }
 
 type question struct {
@@ -154,6 +189,8 @@ type question struct {
 	Question        string
 	QuestionAnswers []string
 	AnswerCount     []int
+	Correct         []bool
+	CorrectCount    int
 	NumberSubmitted int
 	NumberChanged   bool
 	AnswerLock      sync.Mutex
@@ -162,7 +199,7 @@ type question struct {
 
 func (q *question) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
-	return tl.DisplayQuestion, template.HTML(fmt.Sprintf(questionConfig, template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Amount), template.HTMLEscapeString(tl.AddOptions), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.SaveElement)))
+	return tl.DisplayQuestion, template.HTML(fmt.Sprintf(questionConfig, template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Correct), template.HTMLEscapeString(tl.Amount), template.HTMLEscapeString(tl.AddOptions), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.SaveElement)))
 }
 
 func (q *question) AdminHTMLChannel(c chan<- template.HTML) {
@@ -193,18 +230,39 @@ func (q *question) Activate(b []byte) error {
 		return fmt.Errorf("no question found")
 	}
 
+	marked := make(map[int]bool)
+	if c, ok := input["c"]; ok {
+		for _, s := range strings.Split(c, ";") {
+			if i, err := strconv.Atoi(s); err == nil {
+				marked[i] = true
+			}
+		}
+	}
+
+	type answerWithIndex struct {
+		text string
+		idx  int
+	}
+	var answers []answerWithIndex
 	for i := 1; i <= 100; i++ {
 		s, ok := input[fmt.Sprintf("%d", i)]
 		if !ok {
 			break
 		}
 		if s != "" {
-			q.QuestionAnswers = append(q.QuestionAnswers, s)
+			answers = append(answers, answerWithIndex{s, i})
 		}
 	}
 
-	if len(q.QuestionAnswers) == 0 {
+	if len(answers) == 0 {
 		return fmt.Errorf("no answers found")
+	}
+
+	q.QuestionAnswers = make([]string, len(answers))
+	q.Correct = make([]bool, len(answers))
+	for i, a := range answers {
+		q.QuestionAnswers[i] = a.text
+		q.Correct[i] = marked[a.idx]
 	}
 
 	q.AnswerCount = make([]int, len(q.QuestionAnswers))
@@ -213,6 +271,8 @@ func (q *question) Activate(b []byte) error {
 		td := questionUserStruct{
 			Question:    q.Question,
 			Answers:     q.QuestionAnswers,
+			Correct:     q.Correct,
+			AnyCorrect:  anyCorrect(q.Correct),
 			Translation: translation.GetDefaultTranslation(),
 		}
 		var buf bytes.Buffer
@@ -254,6 +314,9 @@ func (q *question) Activate(b []byte) error {
 						q.AnswerCount[i]++
 						q.NumberSubmitted++
 						q.NumberChanged = true
+						if i < len(q.Correct) && q.Correct[i] {
+							q.CorrectCount++
+						}
 					}
 					q.AnswerLock.Unlock()
 				}
@@ -288,6 +351,8 @@ func (q *question) GetLastHTMLUser() template.HTML {
 	td := questionUserStruct{
 		Question:    q.Question,
 		Answers:     q.QuestionAnswers,
+		Correct:     q.Correct,
+		AnyCorrect:  anyCorrect(q.Correct),
 		Translation: translation.GetDefaultTranslation(),
 	}
 	var buf bytes.Buffer
@@ -321,7 +386,7 @@ func (q *question) questionGetChart() template.HTML {
 		v[i].Label = q.QuestionAnswers[i]
 		v[i].Value = float64(q.AnswerCount[i])
 	}
-	return helper.PieChart(v, "Question_chart", q.Question)
+	return helper.PieChart(v, "Question_chart", q.Question, q.Correct)
 }
 
 func (q *question) getAdminPage() template.HTML {
@@ -334,8 +399,11 @@ func (q *question) getAdminPage() template.HTML {
 			Question string
 			Count    int
 		}, 0, len(q.QuestionAnswers)),
-		Submitted:   q.NumberSubmitted,
-		Translation: translation.GetDefaultTranslation(),
+		Correct:      q.Correct,
+		AnyCorrect:   anyCorrect(q.Correct),
+		CorrectCount: q.CorrectCount,
+		Submitted:    q.NumberSubmitted,
+		Translation:  translation.GetDefaultTranslation(),
 	}
 	for i := range q.AnswerCount {
 		td.Answers = append(td.Answers, struct {
@@ -352,17 +420,28 @@ func (q *question) getAdminPage() template.HTML {
 	return template.HTML(buf.Bytes())
 }
 
+func anyCorrect(c []bool) bool {
+	for _, b := range c {
+		if b {
+			return true
+		}
+	}
+	return false
+}
+
 type questionResultStruct struct {
 	Question        string
 	QuestionAnswers []string
 	AnswerCount     []int
+	Correct         []bool
+	CorrectCount    int
 }
 
 func (q *question) GetAdminDownload() []byte {
 	q.AnswerLock.Lock()
 	defer q.AnswerLock.Unlock()
 
-	b, err := json.Marshal(questionResultStruct{Question: q.Question, QuestionAnswers: q.QuestionAnswers, AnswerCount: q.AnswerCount})
+	b, err := json.Marshal(questionResultStruct{Question: q.Question, QuestionAnswers: q.QuestionAnswers, AnswerCount: q.AnswerCount, Correct: q.Correct, CorrectCount: q.CorrectCount})
 	if err != nil {
 		return []byte(err.Error())
 	}

@@ -71,6 +71,8 @@ type Translation struct {
 	Precision             string
 	Amount                string
 	AddOptions            string
+	Correct               string
+	Wrong                 string
 }
 
 const defaultLanguage = "en"

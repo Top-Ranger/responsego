@@ -43,5 +43,7 @@
     "Minutes": "Minuten",
     "Precision": "Genauigkeit",
     "Amount": "Anzahl",
-    "AddOptions": "Optionen hinzufügen"
+    "AddOptions": "Optionen hinzufügen",
+    "Correct": "Richtig",
+    "Wrong": "Falsch"
 }
