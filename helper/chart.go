@@ -178,6 +178,7 @@ func PieChart(v []ChartValue, id, label string, correct []bool) template.HTML {
 	}
 	if c := correctColours(len(v), correct); c != nil {
 		td.Colour = c
+		td.ExtraClass += " has_correct"
 	}
 	output := bytes.NewBuffer(make([]byte, 0))
 	err := chartTemplate.Execute(output, td)
@@ -203,6 +204,7 @@ func BarChart(v []ChartValue, id, label string, correct []bool) template.HTML {
 	if c := correctColours(len(v), correct); c != nil {
 		td.SingleColour = ""
 		td.Colour = c
+		td.ExtraClass += " has_correct"
 	}
 	output := bytes.NewBuffer(make([]byte, 0))
 	err := chartTemplate.Execute(output, td)

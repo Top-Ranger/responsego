@@ -116,7 +116,7 @@ function questionData() {
 
 const questionUser = `
 <h1>{{.Question}}</h1>
-<div class="answer-list">
+<div class="answer-list{{if .AnyCorrect}} has_correct{{end}}">
 {{range $i, $e := .Answers}}
     <div class="answer-row" id="Question_cell_{{$i}}">
         <span class="answer-text">{{$e}}</span>

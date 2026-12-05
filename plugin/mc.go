@@ -116,7 +116,7 @@ function mcData() {
 
 const mcUser = `
 <h1>{{.Question}}</h1>
-<div class="answer-list">
+<div class="answer-list{{if .AnyCorrect}} has_correct{{end}}">
 {{range $i, $e := .Answers}}
     <label class="answer-row check-row" id="Question_cell_{{$i}}">
         <input type="checkbox" id="Question_check_{{$i}}" name="{{$i}}" value="checked">
