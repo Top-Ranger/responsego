@@ -32,7 +32,7 @@
     "ViewEditing": "Editing",
     "SaveElement": "Save element",
     "DownloadButton": "Download",
-    "CachedDownloads": "Cached downloads",
+    "CachedDownloads": "Download past questions",
     "ClearDownloadCache": "Clear download cache",
     "OfflineReloadWarning": "Connection lost! Reloading the page will not restore the connection. Cached downloads remain available.",
     "ClearElements": "Clear elements",

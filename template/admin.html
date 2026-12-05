@@ -205,6 +205,7 @@
     var lsDownloadName = "responsego_downloads_"+window.location.pathname
     var currentFrom = "";
     var currentData = "";
+    var pendingDownloads = [];
 
     function loadSaved(data) {
       var list = document.createElement("ul");
@@ -343,13 +344,19 @@
           ws.close(4000, e.toString().substring(0, 40));
         }
       } else if (data.Action === "download") {
-        cacheDownload(data.Data);
-        var downloadLink = document.createElement('a');
-        downloadLink.href = window.URL.createObjectURL(new Blob([data.Data], {type: ' text/plain'}));
-        downloadLink.download = window.location.pathname.split("/").slice(-1)[0] + ".data";
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
+        var pending = pendingDownloads.shift();
+        if(pending === undefined) {
+          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true};
+        }
+        cacheDownload(data.Data, pending);
+        if(pending.SaveFile) {
+          var downloadLink = document.createElement('a');
+          downloadLink.href = window.URL.createObjectURL(new Blob([data.Data], {type: ' text/plain'}));
+          downloadLink.download = window.location.pathname.split("/").slice(-1)[0] + ".data";
+          document.body.appendChild(downloadLink);
+          downloadLink.click();
+          document.body.removeChild(downloadLink);
+        }
       } else if (data.Action === "candownload") {
         document.getElementById("_adminDownloadButton").removeAttribute('disabled');
       } else if (data.Action === "error") {
@@ -366,6 +373,9 @@
     }
 
     function sendActivate(from, data) {
+      if(!document.getElementById("_adminDownloadButton").disabled) {
+        requestDownload(currentFrom, currentData, false);
+      }
       var s = JSON.stringify({"From": from, "Action": "activate", "Data": data});
       try{
         currentFrom = from;
@@ -379,14 +389,20 @@
       }
     }
 
-    function sendRequestDownload() {
+    function requestDownload(from, data, saveFile) {
       var s = JSON.stringify({"From": "_global", "Action": "admindownload", "Data": ""});
+      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile});
       try{
         ws.send(s);
       } catch (e) {
+        pendingDownloads.pop();
         console.log(e);
         ws.close(4000, e.toString().substring(0, 40));
       }
+    }
+
+    function sendRequestDownload() {
+      requestDownload(currentFrom, currentData, true);
     }
 
     function saveElement(from, data, description) {
@@ -485,10 +501,10 @@
       document.getElementById('list_cached_downloads').replaceWith(list);
     }
 
-    function cacheDownload(data) {
+    function cacheDownload(data, pending) {
       var cache = getDownloadCache();
-      var label = currentFrom;
-      if(currentFrom !== "" && currentData !== "") {
+      var label = pending.From;
+      if(pending.From !== "" && pending.Data !== "") {
         var save = [];
         try {
           save = JSON.parse(localStorage.getItem(lsName));
@@ -500,7 +516,7 @@
           save = [];
         }
         for(var i = 0; i < save.length; i++) {
-          if(save[i].From === currentFrom && save[i].Data === currentData && save[i].Description) {
+          if(save[i].From === pending.From && save[i].Data === pending.Data && save[i].Description) {
             label = save[i].Description;
             break;
           }
