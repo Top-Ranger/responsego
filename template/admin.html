@@ -35,19 +35,19 @@
       <h1>{{.Translation.NoConnection}}</h1>
     </div>
 
-    <div class="even contentbox online block linkbar">
-      <!---Metadata-->
-      <span class="link-text"><strong>{{.Translation.ParticipantLink}}:</strong> <a href="{{.URL}}">{{.URL}}</a></span>
-      <button onclick="navigator.clipboard.writeText('{{.URL}}')">{{.Translation.CopyToClipboard}}</button>
-      <a href="{{.QR}}" target="_blank"><u>QR-Code</u></a>
-    </div>
-
     <div id="viewbar" class="online">
       <button class="tabbutton tabbuttonactive" onclick="switchView('live')" data-view="live"><strong>{{.Translation.ViewLive}}</strong></button>
       <button class="tabbutton" onclick="switchView('edit')" data-view="edit"><strong>{{.Translation.ViewEditing}}</strong></button>
     </div>
 
     <div id="view-live" class="view online">
+      <div class="even contentbox block linkbar">
+        <!---Metadata-->
+        <span class="link-text"><strong>{{.Translation.ParticipantLink}}:</strong> <a href="{{.URL}}">{{.URL}}</a></span>
+        <button onclick="navigator.clipboard.writeText('{{.URL}}')">{{.Translation.CopyToClipboard}}</button>
+        <a href="{{.QR}}" target="_blank"><u>QR-Code</u></a>
+      </div>
+
       <div class="contentbox block even">
         <!---Symbols-->
         <div class="icon-grid">

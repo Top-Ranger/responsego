@@ -219,6 +219,10 @@ pre {
     gap: 0.6rem;
 }
 
+.view > .contentbox:not(.tab):not(.grow) {
+    flex: 0 0 auto;
+}
+
 .icon-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
