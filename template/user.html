@@ -120,6 +120,10 @@
       if(data.Action === "html") {
         try {
           data_function = null;
+          // A reveal chart keeps the personal feedback; any other new content clears it.
+          if(data.Data.indexOf('class="chart') === -1) {
+            lastAnswerFeedback = null;
+          }
           var a = document.getElementById("_active");
           a.innerHTML = data.Data;
           var as = a.getElementsByTagName("script")
@@ -257,24 +261,28 @@
           break;
         }
         e.disabled = true;
+        var c = document.getElementById(prefix + '_cell_' + i);
         if(e.checked) {
           anyChecked = true;
-          var c = document.getElementById(prefix + '_cell_' + i);
           if(c !== null) {
             c.classList.add('selected');
-            if(correctArr !== null && typeof correctArr !== 'undefined') {
-              if(correctArr[i] === true) {
-                c.classList.add('correct');
-                markCell(c, true);
-              } else {
-                c.classList.add('wrong');
-                markCell(c, false);
-                allCorrect = false;
-              }
+          }
+        }
+        // show for every option whether it is a correct one
+        if(c !== null && correctArr !== null && typeof correctArr !== 'undefined') {
+          if(correctArr[i] === true) {
+            c.classList.add('correct');
+            markCell(c, true);
+            if(!e.checked) {
+              allCorrect = false;
+            }
+          } else {
+            c.classList.add('wrong');
+            markCell(c, false);
+            if(e.checked) {
+              allCorrect = false;
             }
           }
-        } else if(correctArr !== null && typeof correctArr !== 'undefined' && correctArr[i] === true) {
-          allCorrect = false;
         }
       }
       if(correctArr !== null && typeof correctArr !== 'undefined') {
