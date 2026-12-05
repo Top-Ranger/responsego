@@ -79,6 +79,9 @@ var chartData = {
 	}
 };
 var chart = new Chart(ctx, chartData);
+// Deliberate export: randomgroup's admin view updates this chart via data messages.
+window.rgoChart = chart;
+window.rgoChartData = chartData;
 </script>
 `))
 
@@ -126,9 +129,45 @@ func getColours(n int) []string {
 	return c
 }
 
+// Colours used to highlight correct answers in charts.
+const (
+	correctChartColour = "#2E8B57"
+	neutralChartColour = "#C8C8C8"
+)
+
+// correctColours returns one colour per data point. If correct is nil or
+// contains no true value, nil is returned and the default palette is used
+// (neutral look). Otherwise correct points get correctChartColour and all
+// others neutralChartColour.
+func correctColours(n int, correct []bool) []string {
+	if len(correct) != n {
+		return nil
+	}
+	any := false
+	for _, c := range correct {
+		if c {
+			any = true
+			break
+		}
+	}
+	if !any {
+		return nil
+	}
+	c := make([]string, n)
+	for i := range c {
+		if correct[i] {
+			c[i] = correctChartColour
+		} else {
+			c[i] = neutralChartColour
+		}
+	}
+	return c
+}
+
 // PieChart returns a save HTML fragment of the data as a pie chart.
-// User must embed chart.js.
-func PieChart(v []ChartValue, id, label string) template.HTML {
+// User must embed chart.js. correct optionally marks data points as correct
+// (highlighted); pass nil for a neutral chart.
+func PieChart(v []ChartValue, id, label string, correct []bool) template.HTML {
 	td := chartTemplateStruct{
 		Data:       v,
 		Colour:     getColours(len(v)),
@@ -136,6 +175,10 @@ func PieChart(v []ChartValue, id, label string) template.HTML {
 		Type:       "pie",
 		Label:      label,
 		ExtraClass: "piechart",
+	}
+	if c := correctColours(len(v), correct); c != nil {
+		td.Colour = c
+		td.ExtraClass += " has_correct"
 	}
 	output := bytes.NewBuffer(make([]byte, 0))
 	err := chartTemplate.Execute(output, td)
@@ -146,8 +189,9 @@ func PieChart(v []ChartValue, id, label string) template.HTML {
 }
 
 // BarChart returns a save HTML fragment of the data as a bar chart.
-// User must embed chart.js.
-func BarChart(v []ChartValue, id, label string) template.HTML {
+// User must embed chart.js. correct optionally marks data points as correct
+// (highlighted); pass nil for a neutral chart.
+func BarChart(v []ChartValue, id, label string, correct []bool) template.HTML {
 	td := chartTemplateStruct{
 		Data:         v,
 		SingleColour: getColours(1)[0],
@@ -156,6 +200,11 @@ func BarChart(v []ChartValue, id, label string) template.HTML {
 		Label:        label,
 		Scales:       true,
 		ExtraClass:   "barchart",
+	}
+	if c := correctColours(len(v), correct); c != nil {
+		td.SingleColour = ""
+		td.Colour = c
+		td.ExtraClass += " has_correct"
 	}
 	output := bytes.NewBuffer(make([]byte, 0))
 	err := chartTemplate.Execute(output, td)

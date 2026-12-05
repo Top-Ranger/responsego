@@ -41,13 +41,13 @@ func init() {
 
 const wordcloudConfig = `
 <h1>%s</h1>
-<label for="wc_textarea">%s:</label> <input class="fullwidth" type="text" id="wc_textarea" rows="4" autocomplete="off">
+<p><label for="wc_textarea">%s:</label> <input class="fullwidth" type="text" id="wc_textarea" autocomplete="off"></p>
 <p><button onclick="sendActivate('Wordcloud', document.getElementById('wc_textarea').value)">%s</button></p>
 <p><button onclick="saveElement('Wordcloud', document.getElementById('wc_textarea').value, '%s: '+document.getElementById('wc_textarea').value.substring(0,80)+(document.getElementById('wc_textarea').value.length>80?'[...]':''))">%s</button></p>`
 
 var wordcloudHTML = template.Must(template.New("wordcloud").Parse(`
 <h1 id="wc_bug">BUG</h1>
-<div style="height: 40vh; width: 80vw;">
+<div class="wc-wrap">
 	<canvas id="ctx"></canvas>
 </div>
 <input class="fullwidth" type="text" id="InputData" rows="4" autocomplete="off" maxlength="25">
@@ -160,6 +160,8 @@ func (w *wordcloud) ReceiveUserChannel(c <-chan []byte) {
 func (w *wordcloud) ReceiveAdminChannel(c <-chan []byte) {
 	w.adminInput = c
 }
+
+func (w *wordcloud) AllowMultipleSubmissions() bool { return true }
 
 func (w *wordcloud) Activate(by []byte) error {
 	w.l.Lock()

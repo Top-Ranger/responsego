@@ -38,8 +38,12 @@
     "Authenticate": "Authentifizieren",
     "CopyToClipboard": "In Zwischenablage kopieren",
     "Title": "Titel",
-	"Seperator": "Separator",
+    "Seperator": "Separator",
     "CurrentlyConnected": "Momentan verbunden",
     "Minutes": "Minuten",
-	"Precision": "Genauigkeit"
+    "Precision": "Genauigkeit",
+    "Amount": "Anzahl",
+    "AddOptions": "Optionen hinzufügen",
+    "Correct": "Richtig",
+    "Wrong": "Falsch"
 }

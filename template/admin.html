@@ -26,43 +26,61 @@
     </div>
   </header>
 
+  <div id="errorMessage" class="invisible message">
+    <h1 id="errorText"></h1>
+  </div>
+
   <div class="mainbox">
-    <div class="offline">
+    <div class="offline block odd centre">
       <h1>{{.Translation.NoConnection}}</h1>
     </div>
 
-    <div class="even contentbox online" style="height: 10%">
-        <!---Metadata-->
-        <p>{{.Translation.ParticipantLink}}: {{.URL}} <button onclick="navigator.clipboard.writeText('{{.URL}}')">{{.Translation.CopyToClipboard}}</button> - <a href="{{.QR}}" target="_blank">QR-Code</a></p>
+    <div class="even contentbox online block linkbar">
+      <!---Metadata-->
+      <span class="link-text"><strong>{{.Translation.ParticipantLink}}:</strong> <a href="{{.URL}}">{{.URL}}</a></span>
+      <button onclick="navigator.clipboard.writeText('{{.URL}}')">{{.Translation.CopyToClipboard}}</button>
+      <a href="{{.QR}}" target="_blank"><u>QR-Code</u></a>
     </div>
 
-    <div class="contentbox online" style="height: 20%">
-        <!---Symbols-->
-        <table style="border: none;">
-          <tr style="border: none; background-color: inherit;">
-            <td style="border: none;"><img class="icon" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}"/></td>
-            <td style="border: none;"><img class="icon" src="{{.ServerPath}}/static/break.svg" alt="{{.Translation.Break}}"/></td>
-            <td style="border: none;"><img class="icon" src="{{.ServerPath}}/static/faster.svg" alt="{{.Translation.Faster}}"/></td>
-            <td style="border: none;"><img class="icon" src="{{.ServerPath}}/static/question.svg" alt="{{.Translation.Question}}"/></td>
-            <td style="border: none;"><img class="icon" src="{{.ServerPath}}/static/good.svg" alt="{{.Translation.Good}}"/></td>
-            <td style="border: none;"><a onclick="resetIcons()">Reset icon count</a></td>
-            <td style="border: none;">-</td>
-            <td style="border: none;">{{.Translation.CurrentlyConnected}}</td>
-          </tr>
-          <tr style="border: none; background-color: inherit;">
-            <td style="border: none;"><div id="_slower">0</div></td>
-            <td style="border: none;"><div id="_break">0</div></td>
-            <td style="border: none;"><div id="_faster">0</div></td>
-            <td style="border: none;"><div id="_question">0</div></td>
-            <td style="border: none;"><div id="_good">0</div></td>
-            <td style="border: none;"></td>
-            <td style="border: none;"></td>
-            <td style="border: none;"><div id="_connected">0</div></td>
-          </tr>
-        </table>
+    <div class="contentbox online block even">
+      <!---Symbols-->
+      <div class="icon-grid">
+        <div class="stat-card">
+          <img class="icon" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}">
+          <span class="stat-count" id="_slower">0</span>
+          <span class="stat-label">{{.Translation.Slower}}</span>
+        </div>
+        <div class="stat-card">
+          <img class="icon" src="{{.ServerPath}}/static/break.svg" alt="{{.Translation.Break}}">
+          <span class="stat-count" id="_break">0</span>
+          <span class="stat-label">{{.Translation.Break}}</span>
+        </div>
+        <div class="stat-card">
+          <img class="icon" src="{{.ServerPath}}/static/faster.svg" alt="{{.Translation.Faster}}">
+          <span class="stat-count" id="_faster">0</span>
+          <span class="stat-label">{{.Translation.Faster}}</span>
+        </div>
+        <div class="stat-card">
+          <img class="icon" src="{{.ServerPath}}/static/question.svg" alt="{{.Translation.Question}}">
+          <span class="stat-count" id="_question">0</span>
+          <span class="stat-label">{{.Translation.Question}}</span>
+        </div>
+        <div class="stat-card">
+          <img class="icon" src="{{.ServerPath}}/static/good.svg" alt="{{.Translation.Good}}">
+          <span class="stat-count" id="_good">0</span>
+          <span class="stat-label">{{.Translation.Good}}</span>
+        </div>
+        <div class="stat-card">
+          <button onclick="resetIcons()">Reset icon count</button>
+        </div>
+        <div class="stat-card">
+          <span class="stat-count" id="_connected">0</span>
+          <span class="stat-label">{{.Translation.CurrentlyConnected}}</span>
+        </div>
+      </div>
     </div>
 
-    <div id="tabs" style="height: 5%; overflow: auto;" class="online">
+    <div id="tabs" class="online">
       <button class="tabbutton" onclick="openTab('_active')" data-tabname="_active"><strong>{{.Translation.TabActiveContent}}</strong></button>
       <button class="tabbutton" onclick="openTab('_saved')" data-tabname="_saved"><strong>{{.Translation.TabSavedElements}}</strong></button>
       {{range $i, $e := .Elements}}
@@ -70,26 +88,26 @@
       {{end}}
     </div>
 
-    <div id="_active" class="even contentbox tab" data-tabname="_active" style="height: 65%">
-        <p><button id="_adminDownloadButton" disabled onclick="sendRequestDownload()">{{.Translation.DownloadButton}}</button></p>
-        <div id="_activeContent" style="margin: 0;">
+    <div id="_active" class="even contentbox tab block" data-tabname="_active">
+      <p><button id="_adminDownloadButton" disabled onclick="sendRequestDownload()">{{.Translation.DownloadButton}}</button></p>
+      <div id="_activeContent">
         <!---Current page-->
-        </div>
+      </div>
     </div>
 
-    <div class="even contentbox tab" data-tabname="_saved" style="height: 65%">
+    <div class="even contentbox tab block" data-tabname="_saved">
       <!---Saved elements-->
       <h1>{{.Translation.TabSavedElements}}</h1>
       <ul id="list_saved_elements">
       </ul>
       <p><button onclick="downloadSaved();">{{.Translation.DownloadButton}}</button></p>
       <p><button onclick="clearSaved();">{{.Translation.ClearElements}}</button></p>
-      <p><input type="file" id="replaceSaved"/> <button id="replaceSavedButton" disabled>{{.Translation.ReplaceElements}}</button></p>
+      <p><input type="file" id="replaceSaved"> <button id="replaceSavedButton" disabled>{{.Translation.ReplaceElements}}</button></p>
     </div>
 
     <!---Elements-->
     {{range $i, $e := .Elements}}
-    <div class="even contentbox tab" data-tabname="{{$e.Name}}" style="height: 65%">
+    <div class="even contentbox tab block" data-tabname="{{$e.Name}}">
       {{$e.HTML}}
     </div>
     {{end}}
@@ -259,7 +277,7 @@
           var as = a.getElementsByTagName("script")
           for(var i = 0; i < as.length; i++) {
             try{
-              eval(as[i].innerText)
+              (0, eval)("(function(){\n" + as[i].innerText + "\n})()")
             } catch (e) {
               console.log("error while using eval to\n"+ as[i].innerText + "\n" + e)
             }
@@ -286,8 +304,18 @@
         document.body.removeChild(downloadLink);
       } else if (data.Action === "candownload") {
         document.getElementById("_adminDownloadButton").removeAttribute('disabled');
+      } else if (data.Action === "error") {
+        showError(data.Data);
       }
     };
+
+    function showError(text) {
+      let t = document.getElementById("errorText");
+      t.textContent = text;
+      let e = document.getElementById("errorMessage");
+      e.classList.remove("invisible");
+      setTimeout(function(){ e.classList.add("invisible"); }, 6000);
+    }
 
     function sendActivate(from, data) {
       var s = JSON.stringify({"From": from, "Action": "activate", "Data": data});
@@ -379,7 +407,7 @@
       var file = document.getElementById("replaceSaved").files[0];
       var reader = new FileReader();
       reader.addEventListener('load', function(e) {
-  	    loadSaved(e.target.result)
+        loadSaved(e.target.result)
        });
        reader.addEventListener('error', function() {
          alert('Error');

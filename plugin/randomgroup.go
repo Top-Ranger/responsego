@@ -41,15 +41,16 @@ func init() {
 
 const randomgroupConfig = `
 <h1>{{.Translation.DisplayRandomGroup}}</h1>
-<label for="RandomGroupTitle">{{.Translation.Title}}:</label> <input id="RandomGroupTitle" type="text"><br>
+<p><label for="RandomGroupTitle">{{.Translation.Title}}:</label> <input id="RandomGroupTitle" type="text"></p>
+<p><label for="RandomGroupTextarea">{{.Translation.DisplayRandomGroup}}:</label></p>
 <textarea class="fullwidth" id="RandomGroupTextarea" rows="10">
 1
 <<<--->>>
 2
 <<<--->>>
 3
-</textarea><br>
-<label for="RandomGroupSeperator">{{.Translation.Seperator}}:</label> <input id="RandomGroupSeperator" type="text" value="<<<--->>>"><br>
+</textarea>
+<p><label for="RandomGroupSeperator">{{.Translation.Seperator}}:</label> <input id="RandomGroupSeperator" type="text" value="<<<--->>>"></p>
 <p><button onclick="sendActivate('RandomGroup', randomgroupGetData())">{{.Translation.Activate}}</button></p>
 <p><button onclick="saveElement('RandomGroup', randomgroupGetData(), '{{.Translation.DisplayRandomGroup}}: '+document.getElementById('RandomGroupTitle').value.substring(0,80)+(document.getElementById('RandomGroupTitle').value.length>80?'[...]':''))">{{.Translation.SaveElement}}</button></p>
 
@@ -69,7 +70,7 @@ type randomgroupConfigStruct struct {
 
 const randomgroupUser = `
 <h1>{{.Headline}}</h1>
-<div id="RandomGroup"></div>
+<div id="RandomGroup" class="block even"></div>
 
 <script>
 var randomGroup = [
@@ -98,7 +99,7 @@ const randomgroupAdmin = `
 
 {{range $i, $e := .Answers}}
 <h2>{{addOne $i}}</h2>
-<div style="background-color: white;margin: 10px;">
+<div class="group-card">
 {{$e}}
 </div>
 {{end}}
@@ -109,8 +110,8 @@ function updateChart(b) {
 	try {
 	 var data = JSON.parse(b);
 	 console.log(data)
-	 chartData.data.datasets[0].data = data.Data;
-	 chart.update();
+	 window.rgoChartData.data.datasets[0].data = data.Data;
+	 window.rgoChart.update();
 	} catch (e) {
 	 console.log(e);
 	}
@@ -250,7 +251,7 @@ func (rg *randomgroup) Activate(b []byte) error {
 		}
 		td := randomgroupAdminStruct{
 			Headline:    config.Title,
-			Chart:       helper.PieChart(cv, "RandomGroup", tl.DisplayRandomGroup),
+			Chart:       helper.PieChart(cv, "RandomGroup", tl.DisplayRandomGroup, nil),
 			Answers:     split,
 			Translation: tl,
 		}

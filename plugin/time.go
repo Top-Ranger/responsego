@@ -41,38 +41,88 @@ func init() {
 
 const timeQuestionConfig = `
 <h1>%s</h1>
-<p>%s: <input id="TimeQuestion" type="text"></p>
-<p>%s: <input id="TimeQuestionPrecision" type="number" min="1" max="60" value="1"> %s</p>
-<p><button onclick="sendActivate('TimeQuestion', JSON.stringify({'q': document.getElementById('TimeQuestion').value, 'p': document.getElementById('TimeQuestionPrecision').value}))">%s</button></p>
-<p><button onclick="saveElement('TimeQuestion', JSON.stringify({'q': document.getElementById('TimeQuestion').value, 'p': document.getElementById('TimeQuestionPrecision').value}), '%s: '+document.getElementById('TimeQuestion').value)">%s</button></p>
+<p><label for="TimeQuestion">%s:</label> <input id="TimeQuestion" type="text"></p>
+<p><label for="TimeQuestionPrecision">%s:</label> <input id="TimeQuestionPrecision" type="number" min="1" max="60" value="1"> %s</p>
+<p><label for="TimeQuestionCorrectValue">%s:</label> <input id="TimeQuestionCorrectValue" type="time"> <label class="correct-label"><input type="checkbox" id="TimeQuestionCorrect"> %s</label></p>
+<p><button onclick="sendActivate('TimeQuestion', timeQuestionData())">%s</button></p>
+<p><button onclick="saveElement('TimeQuestion', timeQuestionData(), '%s: '+document.getElementById('TimeQuestion').value)">%s</button></p>
+<script>
+function timeQuestionData() {
+	var d = {'q': document.getElementById('TimeQuestion').value, 'p': document.getElementById('TimeQuestionPrecision').value};
+	if(document.getElementById('TimeQuestionCorrect').checked) {
+		d['c'] = document.getElementById('TimeQuestionCorrectValue').value;
+	}
+	return JSON.stringify(d);
+}
+</script>
 `
 
 const timeQuestionUser = `
 <h1>{{.Question}}</h1>
-{{$.Translation.DisplayTimeQuestion}}: <input id="timeQuestionInput" type="time" onchange="document.getElementById('timeQuestionButton').disabled = document.getElementById('timeQuestionInput').value == ''">
-<button id="timeQuestionButton" onclick="if(!document.getElementById('timeQuestionInput').reportValidity()){return;};sendData('TimeQuestion',document.getElementById('timeQuestionInput').value);document.getElementById('timeQuestionInput').disabled=true;document.getElementById('timeQuestionButton').disabled=true;" disabled>{{$.Translation.Submit}}</button>
+<p>{{$.Translation.DisplayTimeQuestion}}: <input id="timeQuestionInput" type="time" oninput="document.getElementById('timeQuestionButton').disabled = document.getElementById('timeQuestionInput').value == ''">
+<button id="timeQuestionButton" onclick="if(!document.getElementById('timeQuestionInput').reportValidity()){return;};sendData('TimeQuestion',document.getElementById('timeQuestionInput').value);timeCheck({{if .HasCorrect}}'{{.CorrectValue}}'{{else}}null{{end}}, {{.PrecisionMinutes}});document.getElementById('timeQuestionInput').disabled=true;document.getElementById('timeQuestionButton').disabled=true;" disabled>{{$.Translation.Submit}}</button></p>
+<p id="timeFeedback" class="feedback{{if .HasCorrect}} has_correct{{end}}"></p>
+<script>
+lastAnswerFeedback = null;
+window.timeCheck = function(timeCorrect, timePrecision) {
+	var f = document.getElementById('timeFeedback');
+	if(timeCorrect === null) {
+		return;
+	}
+	var v = document.getElementById('timeQuestionInput').value;
+	var ok = false;
+	var vm = v.split(':');
+	var cm = timeCorrect.split(':');
+	if(vm.length === 2 && cm.length === 2 && timePrecision > 0) {
+		var vMin = Math.floor((parseInt(vm[0], 10) * 60 + parseInt(vm[1], 10)) / timePrecision) * timePrecision;
+		var cMin = parseInt(cm[0], 10) * 60 + parseInt(cm[1], 10);
+		ok = (vMin === cMin);
+	} else {
+		ok = (v === timeCorrect);
+	}
+	if(ok) {
+		f.textContent = '\u2713';
+		f.className = 'feedback correct-text';
+		lastAnswerFeedback = true;
+	} else {
+		f.textContent = '\u2717';
+		f.className = 'feedback wrong-text';
+		lastAnswerFeedback = false;
+	}
+	showAnswerFeedback();
+}
+</script>
 `
 
 var timeQuestionUserTemplate = template.Must(template.New("timeQuestionUser").Parse(timeQuestionUser))
 
 type timeQuestionUserStruct struct {
-	Question    string
-	Translation translation.Translation
+	Question         string
+	HasCorrect       bool
+	CorrectValue     string
+	PrecisionMinutes int
+	Translation      translation.Translation
 }
 
 const timeQuestionAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{if $e.Correct}}<span class="correct-mark">&#10003;</span> {{end}}{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-		<td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+		<td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
+	{{if .HasCorrect}}
+	<tr>
+		<td><em>{{.Translation.Correct}}</em></td>
+		<td><em>{{.CorrectCount}}</em></td>
+	</tr>
+	{{end}}
 </table>
 <p><button onclick="sendData('TimeQuestion', 'close')">{{.Translation.Finish}}</button></p>
 `
@@ -84,9 +134,12 @@ type timeQuestionAdminStruct struct {
 	Answers  []struct {
 		Question string
 		Count    int
+		Correct  bool
 	}
-	Submitted   int
-	Translation translation.Translation
+	HasCorrect   bool
+	CorrectCount int
+	Submitted    int
+	Translation  translation.Translation
 }
 
 type timeQuestion struct {
@@ -100,6 +153,9 @@ type timeQuestion struct {
 	Question            string
 	Precision           time.Duration
 	TimeQuestionAnswers map[time.Time]int
+	HasCorrect          bool
+	CorrectTime         time.Time
+	CorrectCount        int
 	NumberSubmitted     int
 	TimeQuestionChanged bool
 	AnswerLock          sync.Mutex
@@ -108,7 +164,7 @@ type timeQuestion struct {
 
 func (n *timeQuestion) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
-	return tl.DisplayTimeQuestion, template.HTML(fmt.Sprintf(timeQuestionConfig, template.HTMLEscapeString(tl.DisplayTimeQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Precision), template.HTMLEscapeString(tl.Minutes), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayTimeQuestion), template.HTMLEscapeString(tl.SaveElement)))
+	return tl.DisplayTimeQuestion, template.HTML(fmt.Sprintf(timeQuestionConfig, template.HTMLEscapeString(tl.DisplayTimeQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Precision), template.HTMLEscapeString(tl.Minutes), template.HTMLEscapeString(tl.Correct), template.HTMLEscapeString(tl.Correct), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayTimeQuestion), template.HTMLEscapeString(tl.SaveElement)))
 }
 
 func (n *timeQuestion) AdminHTMLChannel(c chan<- template.HTML) {
@@ -151,12 +207,23 @@ func (n *timeQuestion) Activate(b []byte) error {
 
 	n.Precision = time.Duration(p) * time.Minute
 
+	n.HasCorrect = false
+	if c, ok := input["c"]; ok && c != "" {
+		if t, err := time.Parse("15:04", c); err == nil {
+			n.HasCorrect = true
+			n.CorrectTime = t.Truncate(n.Precision)
+		}
+	}
+
 	n.TimeQuestionAnswers = make(map[time.Time]int)
 
 	go func() {
 		td := timeQuestionUserStruct{
-			Question:    n.Question,
-			Translation: translation.GetDefaultTranslation(),
+			Question:         n.Question,
+			HasCorrect:       n.HasCorrect,
+			CorrectValue:     fmt.Sprintf("%02d:%02d", n.CorrectTime.Hour(), n.CorrectTime.Minute()),
+			PrecisionMinutes: int(n.Precision / time.Minute),
+			Translation:      translation.GetDefaultTranslation(),
 		}
 		var buf bytes.Buffer
 		err := timeQuestionUserTemplate.Execute(&buf, td)
@@ -197,6 +264,9 @@ func (n *timeQuestion) Activate(b []byte) error {
 					n.TimeQuestionAnswers[t]++
 					n.NumberSubmitted++
 					n.TimeQuestionChanged = true
+					if n.isCorrect(t) {
+						n.CorrectCount++
+					}
 					n.AnswerLock.Unlock()
 				}
 
@@ -228,8 +298,11 @@ func (n *timeQuestion) GetLastHTMLUser() template.HTML {
 	defer n.AnswerLock.Unlock()
 
 	td := timeQuestionUserStruct{
-		Question:    n.Question,
-		Translation: translation.GetDefaultTranslation(),
+		Question:         n.Question,
+		HasCorrect:       n.HasCorrect,
+		CorrectValue:     fmt.Sprintf("%02d:%02d", n.CorrectTime.Hour(), n.CorrectTime.Minute()),
+		PrecisionMinutes: int(n.Precision / time.Minute),
+		Translation:      translation.GetDefaultTranslation(),
 	}
 	var buf bytes.Buffer
 	err := timeQuestionUserTemplate.Execute(&buf, td)
@@ -264,12 +337,14 @@ func (n *timeQuestion) timeQuestionGetChart() template.HTML {
 	sort.Slice(keys, func(i, j int) bool { return keys[i].Before(keys[j]) })
 
 	v := make([]helper.ChartValue, len(keys))
+	correct := make([]bool, len(keys))
 
 	for i := range keys {
 		v[i].Label = fmt.Sprintf("%02d:%02d", keys[i].Hour(), keys[i].Minute())
 		v[i].Value = float64(n.TimeQuestionAnswers[keys[i]])
+		correct[i] = n.isCorrect(keys[i])
 	}
-	return helper.BarChart(v, "timeQuestionChart", n.Question)
+	return helper.BarChart(v, "timeQuestionChart", n.Question, correct)
 }
 
 func (n *timeQuestion) getAdminPage() template.HTML {
@@ -288,15 +363,19 @@ func (n *timeQuestion) getAdminPage() template.HTML {
 		Answers: make([]struct {
 			Question string
 			Count    int
+			Correct  bool
 		}, 0, len(n.TimeQuestionAnswers)),
-		Submitted:   n.NumberSubmitted,
-		Translation: translation.GetDefaultTranslation(),
+		HasCorrect:   n.HasCorrect,
+		CorrectCount: n.CorrectCount,
+		Submitted:    n.NumberSubmitted,
+		Translation:  translation.GetDefaultTranslation(),
 	}
 	for i := range keys {
 		td.Answers = append(td.Answers, struct {
 			Question string
 			Count    int
-		}{fmt.Sprintf("%02d:%02d", keys[i].Hour(), keys[i].Minute()), n.TimeQuestionAnswers[keys[i]]})
+			Correct  bool
+		}{fmt.Sprintf("%02d:%02d", keys[i].Hour(), keys[i].Minute()), n.TimeQuestionAnswers[keys[i]], n.isCorrect(keys[i])})
 	}
 
 	var buf bytes.Buffer
@@ -307,17 +386,29 @@ func (n *timeQuestion) getAdminPage() template.HTML {
 	return template.HTML(buf.Bytes())
 }
 
+func (n *timeQuestion) isCorrect(t time.Time) bool {
+	if !n.HasCorrect {
+		return false
+	}
+	return t.Equal(n.CorrectTime)
+}
+
+type timeQuestionResultStruct struct {
+	Answers      map[string]int
+	HasCorrect   bool
+	CorrectValue string
+	CorrectCount int
+}
+
 func (n *timeQuestion) GetAdminDownload() []byte {
 	n.AnswerLock.Lock()
 	defer n.AnswerLock.Unlock()
 
-	r := make(map[string]int, len(n.TimeQuestionAnswers))
-
-	for t := range n.TimeQuestionAnswers {
-		r[t.Format("15:04")] = n.TimeQuestionAnswers[t]
+	answers := make(map[string]int, len(n.TimeQuestionAnswers))
+	for k, v := range n.TimeQuestionAnswers {
+		answers[fmt.Sprintf("%02d:%02d", k.Hour(), k.Minute())] = v
 	}
-
-	b, err := json.Marshal(r)
+	b, err := json.Marshal(timeQuestionResultStruct{Answers: answers, HasCorrect: n.HasCorrect, CorrectValue: fmt.Sprintf("%02d:%02d", n.CorrectTime.Hour(), n.CorrectTime.Minute()), CorrectCount: n.CorrectCount})
 	if err != nil {
 		return []byte(err.Error())
 	}

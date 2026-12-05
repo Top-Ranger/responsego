@@ -23,6 +23,7 @@ import (
 	"html/template"
 	"log"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -40,38 +41,92 @@ func init() {
 
 const questionConfig = `
 <h1>%s</h1>
-<p>%s: <input id="Question" type="text"></p>
-<table style="border: none;">
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="Question_1" type="text"></td>
-        <td style="border: none;"><input id="Question_2" type="text"></td>
-        <td style="border: none;"><input id="Question_3" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="Question_4" type="text"></td>
-        <td style="border: none;"><input id="Question_5" type="text"></td>
-        <td style="border: none;"><input id="Question_6" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="Question_7" type="text"></td>
-        <td style="border: none;"><input id="Question_8" type="text"></td>
-        <td style="border: none;"><input id="Question_9" type="text"></td>
-    </tr>
-</table>
-<p><button onclick="sendActivate('Question', JSON.stringify({'1': document.getElementById('Question_1').value, '2': document.getElementById('Question_2').value, '3': document.getElementById('Question_3').value, '4': document.getElementById('Question_4').value, '5': document.getElementById('Question_5').value, '6': document.getElementById('Question_6').value, '7': document.getElementById('Question_7').value, '8': document.getElementById('Question_8').value, '9': document.getElementById('Question_9').value, 'q': document.getElementById('Question').value}))">%s</button></p>
-<p><button onclick="saveElement('Question', JSON.stringify({'1': document.getElementById('Question_1').value, '2': document.getElementById('Question_2').value, '3': document.getElementById('Question_3').value, '4': document.getElementById('Question_4').value, '5': document.getElementById('Question_5').value, '6': document.getElementById('Question_6').value, '7': document.getElementById('Question_7').value, '8': document.getElementById('Question_8').value, '9': document.getElementById('Question_9').value, 'q': document.getElementById('Question').value}), '%s: '+document.getElementById('Question').value)">%s</button></p>
+<p><label for="Question">%s:</label> <input id="Question" type="text"></p>
+<p class="hint"><label class="correct-label"><input type="checkbox" disabled> %s</label></p>
+<div class="form-grid" id="QuestionGrid">
+    <div class="option-cell"><input id="Question_1" type="text" aria-label="1"><label class="correct-label"><input type="checkbox" id="Question_correct_1"></label></div>
+    <div class="option-cell"><input id="Question_2" type="text" aria-label="2"><label class="correct-label"><input type="checkbox" id="Question_correct_2"></label></div>
+    <div class="option-cell"><input id="Question_3" type="text" aria-label="3"><label class="correct-label"><input type="checkbox" id="Question_correct_3"></label></div>
+</div>
+<p>
+    <label for="QuestionAddCount">%s:</label> <input id="QuestionAddCount" type="number" min="1" max="96" value="3">
+    <button type="button" onclick="questionAddOptions()">%s</button>
+</p>
+<p><button onclick="sendActivate('Question', questionData())">%s</button></p>
+<p><button onclick="saveElement('Question', questionData(), '%s: '+document.getElementById('Question').value)">%s</button></p>
+<script>
+function questionNextIndex() {
+	var i = 1;
+	while(document.getElementById('Question_'+i) !== null) {
+		i++;
+	}
+	return i;
+}
+
+function questionAddOptions() {
+	var n = parseInt(document.getElementById('QuestionAddCount').value);
+	if(isNaN(n) || n < 1) {
+		n = 1;
+	}
+	if(n > 96) {
+		n = 96;
+	}
+	var grid = document.getElementById('QuestionGrid');
+	for(var k = 0; k < n; k++) {
+		var idx = questionNextIndex();
+		var cell = document.createElement('div');
+		cell.className = 'option-cell';
+		var inp = document.createElement('input');
+		inp.type = 'text';
+		inp.id = 'Question_'+idx;
+		inp.setAttribute('aria-label', ''+idx);
+		var lab = document.createElement('label');
+		lab.className = 'correct-label';
+		var cb = document.createElement('input');
+		cb.type = 'checkbox';
+		cb.id = 'Question_correct_'+idx;
+		lab.appendChild(cb);
+		cell.appendChild(inp);
+		cell.appendChild(lab);
+		grid.appendChild(cell);
+	}
+}
+
+function questionData() {
+	var d = {'q': document.getElementById('Question').value};
+	var c = [];
+	for(var i = 1; ; i++) {
+		var e = document.getElementById('Question_'+i);
+		if(e === null) {
+			break;
+		}
+		d[''+i] = e.value;
+		var cb = document.getElementById('Question_correct_'+i);
+		if(cb !== null && cb.checked) {
+			c.push(''+i);
+		}
+	}
+	if(c.length > 0) {
+		d['c'] = c.join(';');
+	}
+	return JSON.stringify(d);
+}
+</script>
 `
 
 const questionUser = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<div class="answer-list{{if .AnyCorrect}} has_correct{{end}}">
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td id="Question_cell_{{$i}}" style="border: none;">{{$e}}</td>
-		<td style="border: none;"><button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');document.getElementById('Question_cell_{{$i}}').style.backgroundColor='var(--primary-colour-dark)';var e=document.getElementById('Question_button_0'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_1'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_2'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_3'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_4'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_5'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_6'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_7'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_8'); if(e!=null){e.disabled=true;};">{{$.Translation.Submit}}</button></td>
-	</tr>
+    <div class="answer-row" id="Question_cell_{{$i}}">
+        <span class="answer-text">{{$e}}</span>
+        <button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');selectSingle('Question',{{$i}},{{if $.AnyCorrect}}[{{range $j, $c := $.Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}});">{{$.Translation.Submit}}</button>
+    </div>
 {{end}}
-</table>
+</div>
+<script>
+lastAnswerFeedback = null;
+</script>
 `
 
 var questionUserTemplate = template.Must(template.New("questionUser").Parse(questionUser))
@@ -79,22 +134,30 @@ var questionUserTemplate = template.Must(template.New("questionUser").Parse(ques
 type questionUserStruct struct {
 	Question    string
 	Answers     []string
+	Correct     []bool
+	AnyCorrect  bool
 	Translation translation.Translation
 }
 
 const questionAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{if index $.Correct $i}}<span class="correct-mark">&#10003;</span> {{end}}{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-		<td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+		<td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
+	{{if .AnyCorrect}}
+	<tr>
+		<td><em>{{.Translation.Correct}}</em></td>
+		<td><em>{{.CorrectCount}}</em></td>
+	</tr>
+	{{end}}
 </table>
 <p><button onclick="sendData('Question', 'close')">{{.Translation.Finish}}</button></p>
 `
@@ -107,8 +170,11 @@ type questionAdminStruct struct {
 		Question string
 		Count    int
 	}
-	Submitted   int
-	Translation translation.Translation
+	Correct      []bool
+	AnyCorrect   bool
+	CorrectCount int
+	Submitted    int
+	Translation  translation.Translation
 }
 
 type question struct {
@@ -122,6 +188,8 @@ type question struct {
 	Question        string
 	QuestionAnswers []string
 	AnswerCount     []int
+	Correct         []bool
+	CorrectCount    int
 	NumberSubmitted int
 	NumberChanged   bool
 	AnswerLock      sync.Mutex
@@ -130,7 +198,7 @@ type question struct {
 
 func (q *question) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
-	return tl.DisplayQuestion, template.HTML(fmt.Sprintf(questionConfig, template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.SaveElement)))
+	return tl.DisplayQuestion, template.HTML(fmt.Sprintf(questionConfig, template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Correct), template.HTMLEscapeString(tl.Amount), template.HTMLEscapeString(tl.AddOptions), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.SaveElement)))
 }
 
 func (q *question) AdminHTMLChannel(c chan<- template.HTML) {
@@ -161,15 +229,39 @@ func (q *question) Activate(b []byte) error {
 		return fmt.Errorf("no question found")
 	}
 
-	for i := 1; i <= 9; i++ {
-		s := input[fmt.Sprintf("%d", i)]
-		if s != "" {
-			q.QuestionAnswers = append(q.QuestionAnswers, s)
+	marked := make(map[int]bool)
+	if c, ok := input["c"]; ok {
+		for _, s := range strings.Split(c, ";") {
+			if i, err := strconv.Atoi(s); err == nil {
+				marked[i] = true
+			}
 		}
 	}
 
-	if len(q.QuestionAnswers) == 0 {
+	type answerWithIndex struct {
+		text string
+		idx  int
+	}
+	var answers []answerWithIndex
+	for i := 1; i <= 100; i++ {
+		s, ok := input[fmt.Sprintf("%d", i)]
+		if !ok {
+			break
+		}
+		if s != "" {
+			answers = append(answers, answerWithIndex{s, i})
+		}
+	}
+
+	if len(answers) == 0 {
 		return fmt.Errorf("no answers found")
+	}
+
+	q.QuestionAnswers = make([]string, len(answers))
+	q.Correct = make([]bool, len(answers))
+	for i, a := range answers {
+		q.QuestionAnswers[i] = a.text
+		q.Correct[i] = marked[a.idx]
 	}
 
 	q.AnswerCount = make([]int, len(q.QuestionAnswers))
@@ -178,6 +270,8 @@ func (q *question) Activate(b []byte) error {
 		td := questionUserStruct{
 			Question:    q.Question,
 			Answers:     q.QuestionAnswers,
+			Correct:     q.Correct,
+			AnyCorrect:  anyCorrect(q.Correct),
 			Translation: translation.GetDefaultTranslation(),
 		}
 		var buf bytes.Buffer
@@ -219,6 +313,9 @@ func (q *question) Activate(b []byte) error {
 						q.AnswerCount[i]++
 						q.NumberSubmitted++
 						q.NumberChanged = true
+						if i < len(q.Correct) && q.Correct[i] {
+							q.CorrectCount++
+						}
 					}
 					q.AnswerLock.Unlock()
 				}
@@ -253,6 +350,8 @@ func (q *question) GetLastHTMLUser() template.HTML {
 	td := questionUserStruct{
 		Question:    q.Question,
 		Answers:     q.QuestionAnswers,
+		Correct:     q.Correct,
+		AnyCorrect:  anyCorrect(q.Correct),
 		Translation: translation.GetDefaultTranslation(),
 	}
 	var buf bytes.Buffer
@@ -286,7 +385,7 @@ func (q *question) questionGetChart() template.HTML {
 		v[i].Label = q.QuestionAnswers[i]
 		v[i].Value = float64(q.AnswerCount[i])
 	}
-	return helper.PieChart(v, "Question_chart", q.Question)
+	return helper.PieChart(v, "Question_chart", q.Question, q.Correct)
 }
 
 func (q *question) getAdminPage() template.HTML {
@@ -299,8 +398,11 @@ func (q *question) getAdminPage() template.HTML {
 			Question string
 			Count    int
 		}, 0, len(q.QuestionAnswers)),
-		Submitted:   q.NumberSubmitted,
-		Translation: translation.GetDefaultTranslation(),
+		Correct:      q.Correct,
+		AnyCorrect:   anyCorrect(q.Correct),
+		CorrectCount: q.CorrectCount,
+		Submitted:    q.NumberSubmitted,
+		Translation:  translation.GetDefaultTranslation(),
 	}
 	for i := range q.AnswerCount {
 		td.Answers = append(td.Answers, struct {
@@ -317,17 +419,28 @@ func (q *question) getAdminPage() template.HTML {
 	return template.HTML(buf.Bytes())
 }
 
+func anyCorrect(c []bool) bool {
+	for _, b := range c {
+		if b {
+			return true
+		}
+	}
+	return false
+}
+
 type questionResultStruct struct {
 	Question        string
 	QuestionAnswers []string
 	AnswerCount     []int
+	Correct         []bool
+	CorrectCount    int
 }
 
 func (q *question) GetAdminDownload() []byte {
 	q.AnswerLock.Lock()
 	defer q.AnswerLock.Unlock()
 
-	b, err := json.Marshal(questionResultStruct{Question: q.Question, QuestionAnswers: q.QuestionAnswers, AnswerCount: q.AnswerCount})
+	b, err := json.Marshal(questionResultStruct{Question: q.Question, QuestionAnswers: q.QuestionAnswers, AnswerCount: q.AnswerCount, Correct: q.Correct, CorrectCount: q.CorrectCount})
 	if err != nil {
 		return []byte(err.Error())
 	}

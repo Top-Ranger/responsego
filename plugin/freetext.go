@@ -38,7 +38,7 @@ func init() {
 
 const freetextConfig = `
 <h1>%s</h1>
-<p>%s: <input id="FreeText" type="text"></p>
+<p><label for="FreeText">%s:</label> <input id="FreeText" type="text" class="fullwidth"></p>
 <p><button onclick="sendActivate('FreeText', document.getElementById('FreeText').value)">%s</button></p>
 <p><button onclick="saveElement('FreeText', document.getElementById('FreeText').value, '%s: '+document.getElementById('FreeText').value)">%s</button></p>
 `
@@ -58,7 +58,7 @@ type freetextUserStruct struct {
 
 const freetextAdmin = `
 <h1>{{.Question}}</h1>
-<p>{{.Translation.UpdateAll5Seconds}}</p>
+<p class="hint">{{.Translation.UpdateAll5Seconds}}</p>
 <ul>
 {{range $i, $e := .Answers}}
 <li>{{$e}}</li>
@@ -108,6 +108,8 @@ func (f *freetext) ReceiveUserChannel(c <-chan []byte) {
 func (f *freetext) ReceiveAdminChannel(c <-chan []byte) {
 	f.adminInput = c
 }
+
+func (f *freetext) AllowMultipleSubmissions() bool { return true }
 
 func (f *freetext) Activate(b []byte) error {
 	f.Question = string(b)

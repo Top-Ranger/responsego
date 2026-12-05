@@ -69,6 +69,10 @@ type Translation struct {
 	CurrentlyConnected    string
 	Minutes               string
 	Precision             string
+	Amount                string
+	AddOptions            string
+	Correct               string
+	Wrong                 string
 }
 
 const defaultLanguage = "en"

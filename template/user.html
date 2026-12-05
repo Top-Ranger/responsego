@@ -31,39 +31,49 @@
   </div>
 
   <div class="mainbox">
-    <div class="offline">
+    <div class="offline block odd centre">
       <h1>{{.Translation.NoConnection}}</h1>
     </div>
 
-    <div class="contentbox online" style="height: 20%">
-        <!---Symbols-->
-        <table style="border: none;">
-            <tr style="border: none; background-color: inherit;">
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}" onclick="sendIcon('slower')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/break.svg" alt="{{.Translation.Break}}" onclick="sendIcon('break')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/faster.svg" alt="{{.Translation.Faster}}" onclick="sendIcon('faster')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/question.svg" alt="{{.Translation.Question}}" onclick="sendIcon('question')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/good.svg" alt="{{.Translation.Good}}" onclick="sendIcon('good')"/></td>
-            </tr>
-            <tr style="border: none; background-color: inherit;">
-              <td style="border: none;"><div id="_slower">{{.Translation.Slower}}</div></td>
-              <td style="border: none;"><div id="_break">{{.Translation.Break}}</div></td>
-              <td style="border: none;"><div id="_faster">{{.Translation.Faster}}</div></td>
-              <td style="border: none;"><div id="_question">{{.Translation.Question}}</div></td>
-              <td style="border: none;"><div id="_good">{{.Translation.Good}}</div></td>
-            </tr>
-          </table>
-  
+    <div class="contentbox online block even">
+      <!---Symbols-->
+      <div class="icon-grid">
+        <button class="icon-button" onclick="sendIcon('slower')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}">
+          <span id="_slower">{{.Translation.Slower}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('break')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/break.svg" alt="{{.Translation.Break}}">
+          <span id="_break">{{.Translation.Break}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('faster')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/faster.svg" alt="{{.Translation.Faster}}">
+          <span id="_faster">{{.Translation.Faster}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('question')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/question.svg" alt="{{.Translation.Question}}">
+          <span id="_question">{{.Translation.Question}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('good')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/good.svg" alt="{{.Translation.Good}}">
+          <span id="_good">{{.Translation.Good}}</span>
+        </button>
+      </div>
     </div>
 
-    <div id="_active" class="even contentbox online" style="height: 80%">
-        <!---Elements-->
+    <div id="_active" class="even contentbox online block grow">
+      <!---Elements-->
     </div>
+
+    <div id="answerFeedback" class="hidden"></div>
   </div>
 
   <script>
     // should be function (b) {} or null
     var data_function = null;
+
+    // null = no answer yet / no correct answers, true = answered correctly, false = answered wrongly
+    var lastAnswerFeedback = null;
 
     function setOffline(b) {
       if (b) {
@@ -110,12 +120,18 @@
       if(data.Action === "html") {
         try {
           data_function = null;
+          // Content with a correct answer (incl. reveal charts) keeps the personal
+          // feedback; anything without "has_correct" clears it.
+          if(data.Data.indexOf('has_correct') === -1) {
+            lastAnswerFeedback = null;
+          }
           var a = document.getElementById("_active");
           a.innerHTML = data.Data;
           var as = a.getElementsByTagName("script")
           for(var i = 0; i < as.length; i++) {
-            eval(as[i].innerText)
+            (0, eval)("(function(){\n" + as[i].innerText + "\n})()")
           }
+          showAnswerFeedback();
         } catch (e) {
           console.log(e);
           ws.close(4000, e.toString().substring(0, 40));
@@ -162,6 +178,120 @@
       let e = document.getElementById("sentMessage");
       e.classList.remove("invisible");
       setTimeout(function(){ e.classList.add("invisible"); }, 1000);
+    }
+
+    // Add a visible check/cross mark to an answer cell.
+    function markCell(c, ok) {
+      var mark = document.createElement("span");
+      mark.className = "answer-mark";
+      mark.textContent = ok ? "\u2713" : "\u2717";
+      c.appendChild(mark);
+    }
+
+    // Show the personal right/wrong feedback banner. Survives the reveal (chart)
+    // because lastAnswerFeedback is only reset when a new element is activated.
+    function showAnswerFeedback() {
+      var f = document.getElementById("answerFeedback");
+      if(lastAnswerFeedback === null) {
+        f.classList.add("hidden");
+        return;
+      }
+      f.classList.remove("hidden");
+      if(lastAnswerFeedback === true) {
+        f.textContent = "\u2713 {{.Translation.Correct}}";
+        f.className = "correct-text";
+      } else {
+        f.textContent = "\u2717 {{.Translation.Wrong}}";
+        f.className = "wrong-text";
+      }
+    }
+
+    // Disable all answer buttons with ids "<prefix>_button_<i>" and highlight the chosen cell.
+    // correctArr (optional) marks the chosen cell green (correct) or red (wrong); null = neutral.
+    function selectSingle(prefix, i, correctArr) {
+      var btns = document.querySelectorAll('[id^="' + prefix + '_button_"]');
+      for(var k = 0; k < btns.length; k++) {
+        btns[k].disabled = true;
+      }
+      var c = document.getElementById(prefix + '_cell_' + i);
+      if(c !== null) {
+        c.classList.add('selected');
+        if(correctArr !== null && typeof correctArr !== 'undefined') {
+          if(correctArr[i] === true) {
+            c.classList.add('correct');
+            markCell(c, true);
+            lastAnswerFeedback = true;
+          } else {
+            c.classList.add('wrong');
+            markCell(c, false);
+            lastAnswerFeedback = false;
+          }
+          showAnswerFeedback();
+        } else {
+          lastAnswerFeedback = null;
+        }
+      }
+    }
+
+    // Collect the state of all checkboxes "<prefix>_check_<i>" as "true;false;...".
+    function collectChecks(prefix) {
+      var out = [];
+      for(var i = 0; ; i++) {
+        var e = document.getElementById(prefix + '_check_' + i);
+        if(e === null) {
+          break;
+        }
+        out.push(e.checked);
+      }
+      return out.join(';');
+    }
+
+    // Disable the submit button and all checkboxes, highlight checked cells.
+    // correctArr (optional) marks checked cells green (correct) or red (wrong); null = neutral.
+    // For multiple choice the answer is correct if all and only the correct boxes are checked.
+    function lockChecks(prefix, correctArr) {
+      var b = document.getElementById(prefix + '_button');
+      if(b !== null) {
+        b.disabled = true;
+      }
+      var allCorrect = true;
+      var anyChecked = false;
+      for(var i = 0; ; i++) {
+        var e = document.getElementById(prefix + '_check_' + i);
+        if(e === null) {
+          break;
+        }
+        e.disabled = true;
+        var c = document.getElementById(prefix + '_cell_' + i);
+        if(e.checked) {
+          anyChecked = true;
+          if(c !== null) {
+            c.classList.add('selected');
+          }
+        }
+        // show for every option whether it is a correct one
+        if(c !== null && correctArr !== null && typeof correctArr !== 'undefined') {
+          if(correctArr[i] === true) {
+            c.classList.add('correct');
+            markCell(c, true);
+            if(!e.checked) {
+              allCorrect = false;
+            }
+          } else {
+            c.classList.add('wrong');
+            markCell(c, false);
+            if(e.checked) {
+              allCorrect = false;
+            }
+          }
+        }
+      }
+      if(correctArr !== null && typeof correctArr !== 'undefined') {
+        lastAnswerFeedback = anyChecked && allCorrect;
+        showAnswerFeedback();
+      } else {
+        lastAnswerFeedback = null;
+      }
     }
   </script>
 

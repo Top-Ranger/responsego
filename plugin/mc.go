@@ -41,39 +41,93 @@ func init() {
 
 const mcConfig = `
 <h1>%s</h1>
-<p>%s: <input id="MC" type="text"></p>
-<table style="border: none;">
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="MC_1" type="text"></td>
-        <td style="border: none;"><input id="MC_2" type="text"></td>
-        <td style="border: none;"><input id="MC_3" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="MC_4" type="text"></td>
-        <td style="border: none;"><input id="MC_5" type="text"></td>
-        <td style="border: none;"><input id="MC_6" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="MC_7" type="text"></td>
-        <td style="border: none;"><input id="MC_8" type="text"></td>
-        <td style="border: none;"><input id="MC_9" type="text"></td>
-    </tr>
-</table>
-<p><button onclick="sendActivate('MultipleChoice', JSON.stringify({'1': document.getElementById('MC_1').value, '2': document.getElementById('MC_2').value, '3': document.getElementById('MC_3').value, '4': document.getElementById('MC_4').value, '5': document.getElementById('MC_5').value, '6': document.getElementById('MC_6').value, '7': document.getElementById('MC_7').value, '8': document.getElementById('MC_8').value, '9': document.getElementById('MC_9').value, 'q': document.getElementById('MC').value}))">%s</button></p>
-<p><button onclick="saveElement('MultipleChoice', JSON.stringify({'1': document.getElementById('MC_1').value, '2': document.getElementById('MC_2').value, '3': document.getElementById('MC_3').value, '4': document.getElementById('MC_4').value, '5': document.getElementById('MC_5').value, '6': document.getElementById('MC_6').value, '7': document.getElementById('MC_7').value, '8': document.getElementById('MC_8').value, '9': document.getElementById('MC_9').value, 'q': document.getElementById('MC').value}), '%s: '+document.getElementById('MC').value)">%s</button></p>
+<p><label for="MC">%s:</label> <input id="MC" type="text"></p>
+<p class="hint"><label class="correct-label"><input type="checkbox" disabled> %s</label></p>
+<div class="form-grid" id="MCGrid">
+    <div class="option-cell"><input id="MC_1" type="text" aria-label="1"><label class="correct-label"><input type="checkbox" id="MC_correct_1"></label></div>
+    <div class="option-cell"><input id="MC_2" type="text" aria-label="2"><label class="correct-label"><input type="checkbox" id="MC_correct_2"></label></div>
+    <div class="option-cell"><input id="MC_3" type="text" aria-label="3"><label class="correct-label"><input type="checkbox" id="MC_correct_3"></label></div>
+</div>
+<p>
+    <label for="MCAddCount">%s:</label> <input id="MCAddCount" type="number" min="1" max="96" value="3">
+    <button type="button" onclick="mcAddOptions()">%s</button>
+</p>
+<p><button onclick="sendActivate('MultipleChoice', mcData())">%s</button></p>
+<p><button onclick="saveElement('MultipleChoice', mcData(), '%s: '+document.getElementById('MC').value)">%s</button></p>
+<script>
+function mcNextIndex() {
+	var i = 1;
+	while(document.getElementById('MC_'+i) !== null) {
+		i++;
+	}
+	return i;
+}
+
+function mcAddOptions() {
+	var n = parseInt(document.getElementById('MCAddCount').value);
+	if(isNaN(n) || n < 1) {
+		n = 1;
+	}
+	if(n > 96) {
+		n = 96;
+	}
+	var grid = document.getElementById('MCGrid');
+	for(var k = 0; k < n; k++) {
+		var idx = mcNextIndex();
+		var cell = document.createElement('div');
+		cell.className = 'option-cell';
+		var inp = document.createElement('input');
+		inp.type = 'text';
+		inp.id = 'MC_'+idx;
+		inp.setAttribute('aria-label', ''+idx);
+		var lab = document.createElement('label');
+		lab.className = 'correct-label';
+		var cb = document.createElement('input');
+		cb.type = 'checkbox';
+		cb.id = 'MC_correct_'+idx;
+		lab.appendChild(cb);
+		cell.appendChild(inp);
+		cell.appendChild(lab);
+		grid.appendChild(cell);
+	}
+}
+
+function mcData() {
+	var d = {'q': document.getElementById('MC').value};
+	var c = [];
+	for(var i = 1; ; i++) {
+		var e = document.getElementById('MC_'+i);
+		if(e === null) {
+			break;
+		}
+		d[''+i] = e.value;
+		var cb = document.getElementById('MC_correct_'+i);
+		if(cb !== null && cb.checked) {
+			c.push(''+i);
+		}
+	}
+	if(c.length > 0) {
+		d['c'] = c.join(';');
+	}
+	return JSON.stringify(d);
+}
+</script>
 `
 
 const mcUser = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<div class="answer-list{{if .AnyCorrect}} has_correct{{end}}">
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td id="Question_cell_{{$i}}" style="border: none;"><label for="Question_check_{{$i}}">{{$e}}</label></td>
-		<td style="border: none;"><input type="checkbox" id="Question_check_{{$i}}" name="{{$i}}" value="checked"></td>
-	</tr>
+    <label class="answer-row check-row" id="Question_cell_{{$i}}">
+        <input type="checkbox" id="Question_check_{{$i}}" name="{{$i}}" value="checked">
+        <span class="answer-text">{{$e}}</span>
+    </label>
 {{end}}
-</table>
-<button id="Question_button" onclick="sendData('MultipleChoice',''{{range $i, $e := .Answers}}+document.getElementById('Question_check_{{$i}}').checked+';'{{end}});document.getElementById('Question_button').disabled=true;var e=document.getElementById('Question_check_0'); if(e!=null){e.disabled=true; if(e.checked){document.getElementById('Question_cell_0').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_1'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_1').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_2'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_2').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_3'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_3').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_4'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_4').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_5'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_5').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_6'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_6').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_7'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_7').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_8'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_8').style.backgroundColor='var(--primary-colour-dark)'};};">{{$.Translation.Submit}}</button>
+</div>
+<p><button id="Question_button" onclick="sendData('MultipleChoice', collectChecks('Question')); lockChecks('Question', {{if .AnyCorrect}}[{{range $j, $c := .Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}});">{{$.Translation.Submit}}</button></p>
+<script>
+lastAnswerFeedback = null;
+</script>
 `
 
 var mcUserTemplate = template.Must(template.New("mcUser").Parse(mcUser))
@@ -81,22 +135,30 @@ var mcUserTemplate = template.Must(template.New("mcUser").Parse(mcUser))
 type mcUserStruct struct {
 	Question    string
 	Answers     []string
+	Correct     []bool
+	AnyCorrect  bool
 	Translation translation.Translation
 }
 
 const mcAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{if index $.Correct $i}}<span class="correct-mark">&#10003;</span> {{end}}{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-        <td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+        <td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
+	{{if .AnyCorrect}}
+	<tr>
+		<td><em>{{.Translation.Correct}}</em></td>
+		<td><em>{{.CorrectCount}}</em></td>
+	</tr>
+	{{end}}
 </table>
 <p><button onclick="sendData('MultipleChoice', 'close')">{{.Translation.Finish}}</button></p>
 `
@@ -109,8 +171,11 @@ type mcAdminStruct struct {
 		Question string
 		Count    int
 	}
-	Submitted   int
-	Translation translation.Translation
+	Correct      []bool
+	AnyCorrect   bool
+	CorrectCount int
+	Submitted    int
+	Translation  translation.Translation
 }
 
 type mc struct {
@@ -124,6 +189,8 @@ type mc struct {
 	Question        string
 	QuestionAnswers []string
 	AnswerCount     []int
+	Correct         []bool
+	CorrectCount    int
 	NumberSubmitted int
 	NumberChanged   bool
 	AnswerLock      sync.Mutex
@@ -132,7 +199,7 @@ type mc struct {
 
 func (q *mc) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
-	return tl.DisplayMultipleChoice, template.HTML(fmt.Sprintf(mcConfig, template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.SaveElement)))
+	return tl.DisplayMultipleChoice, template.HTML(fmt.Sprintf(mcConfig, template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.Correct), template.HTMLEscapeString(tl.Amount), template.HTMLEscapeString(tl.AddOptions), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.SaveElement)))
 }
 
 func (q *mc) AdminHTMLChannel(c chan<- template.HTML) {
@@ -163,15 +230,39 @@ func (q *mc) Activate(b []byte) error {
 		return fmt.Errorf("no question found")
 	}
 
-	for i := 1; i <= 9; i++ {
-		s := input[fmt.Sprintf("%d", i)]
-		if s != "" {
-			q.QuestionAnswers = append(q.QuestionAnswers, s)
+	marked := make(map[int]bool)
+	if c, ok := input["c"]; ok {
+		for _, s := range strings.Split(c, ";") {
+			if i, err := strconv.Atoi(s); err == nil {
+				marked[i] = true
+			}
 		}
 	}
 
-	if len(q.QuestionAnswers) == 0 {
+	type answerWithIndex struct {
+		text string
+		idx  int
+	}
+	var answers []answerWithIndex
+	for i := 1; i <= 100; i++ {
+		s, ok := input[fmt.Sprintf("%d", i)]
+		if !ok {
+			break
+		}
+		if s != "" {
+			answers = append(answers, answerWithIndex{s, i})
+		}
+	}
+
+	if len(answers) == 0 {
 		return fmt.Errorf("no answers found")
+	}
+
+	q.QuestionAnswers = make([]string, len(answers))
+	q.Correct = make([]bool, len(answers))
+	for i, a := range answers {
+		q.QuestionAnswers[i] = a.text
+		q.Correct[i] = marked[a.idx]
 	}
 
 	q.AnswerCount = make([]int, len(q.QuestionAnswers))
@@ -180,6 +271,8 @@ func (q *mc) Activate(b []byte) error {
 		td := mcUserStruct{
 			Question:    q.Question,
 			Answers:     q.QuestionAnswers,
+			Correct:     q.Correct,
+			AnyCorrect:  anyCorrect(q.Correct),
 			Translation: translation.GetDefaultTranslation(),
 		}
 		var buf bytes.Buffer
@@ -219,11 +312,22 @@ func (q *mc) Activate(b []byte) error {
 				if len(split) >= len(q.AnswerCount) {
 					q.NumberSubmitted++
 					q.NumberChanged = true
+					allCorrect := true
+					anyChecked := false
 					for i := range q.AnswerCount {
 						b, err := strconv.ParseBool(split[i])
 						if err == nil && b {
 							q.AnswerCount[i]++
+							anyChecked = true
+							if i < len(q.Correct) && !q.Correct[i] {
+								allCorrect = false
+							}
+						} else if i < len(q.Correct) && q.Correct[i] {
+							allCorrect = false
 						}
+					}
+					if anyCorrect(q.Correct) && anyChecked && allCorrect {
+						q.CorrectCount++
 					}
 				}
 				q.AnswerLock.Unlock()
@@ -257,6 +361,8 @@ func (q *mc) GetLastHTMLUser() template.HTML {
 	td := mcUserStruct{
 		Question:    q.Question,
 		Answers:     q.QuestionAnswers,
+		Correct:     q.Correct,
+		AnyCorrect:  anyCorrect(q.Correct),
 		Translation: translation.GetDefaultTranslation(),
 	}
 	var buf bytes.Buffer
@@ -290,7 +396,7 @@ func (q *mc) questionGetChart() template.HTML {
 		v[i].Label = q.QuestionAnswers[i]
 		v[i].Value = float64(q.AnswerCount[i])
 	}
-	return helper.BarChart(v, "Question_chart", q.Question)
+	return helper.BarChart(v, "Question_chart", q.Question, q.Correct)
 }
 
 func (q *mc) getAdminPage() template.HTML {
@@ -303,8 +409,11 @@ func (q *mc) getAdminPage() template.HTML {
 			Question string
 			Count    int
 		}, 0, len(q.QuestionAnswers)),
-		Submitted:   q.NumberSubmitted,
-		Translation: translation.GetDefaultTranslation(),
+		Correct:      q.Correct,
+		AnyCorrect:   anyCorrect(q.Correct),
+		CorrectCount: q.CorrectCount,
+		Submitted:    q.NumberSubmitted,
+		Translation:  translation.GetDefaultTranslation(),
 	}
 	for i := range q.AnswerCount {
 		td.Answers = append(td.Answers, struct {
@@ -325,6 +434,8 @@ type mcResultStruct struct {
 	Question        string
 	QuestionAnswers []string
 	AnswerCount     []int
+	Correct         []bool
+	CorrectCount    int
 	Submitted       int
 }
 
@@ -332,7 +443,7 @@ func (q *mc) GetAdminDownload() []byte {
 	q.AnswerLock.Lock()
 	defer q.AnswerLock.Unlock()
 
-	b, err := json.Marshal(mcResultStruct{Question: q.Question, QuestionAnswers: q.QuestionAnswers, AnswerCount: q.AnswerCount, Submitted: q.NumberSubmitted})
+	b, err := json.Marshal(mcResultStruct{Question: q.Question, QuestionAnswers: q.QuestionAnswers, AnswerCount: q.AnswerCount, Correct: q.Correct, CorrectCount: q.CorrectCount, Submitted: q.NumberSubmitted})
 	if err != nil {
 		return []byte(err.Error())
 	}
