@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="{{.Translation.Language}}">
+<html lang="{{.Translation.Language}}" class="html-fullscreen">
 
 <head>
   <title>ResponseGo!</title>
@@ -15,20 +15,22 @@
 
 <body>
   <header>
-    <div style="margin-left: 1%">
-      ResponseGo!
-    </div>
+    <img class="header-image" src="{{.ServerPath}}/static/Logo.svg" alt="ResponseGo!">
+    <span class="header-title">ResponseGo!</span>
   </header>
 
-  <div>
-    {{.Text}}
-    <p><img style="max-width: min(500px, 80%);" src="{{.ServerPath}}/static/Logo.svg" alt="Logo"></p>
+  <div class="mainbox">
+    <div class="block even text-page">
+      {{.Text}}
+      <p class="centre"><img style="max-width: min(500px, 80%);" src="{{.ServerPath}}/static/Logo.svg" alt="Logo"></p>
+    </div>
   </div>
 
   <footer>
     <div>
-      {{.Translation.CreatedBy}} <a href="https://msoll.eu/"><u>Marcus Soll</u></a> - <a href="{{.ServerPath}}/impressum.html"><u>{{.Translation.Impressum}}</u></a> - <a href="{{.ServerPath}}/dsgvo.html"><u>{{.Translation.PrivacyPolicy}}</u></a>
+      {{.Translation.CreatedBy}} <a href="https://msoll.eu/" target="_blank"><u>Marcus Soll</u></a> - <a href="{{.ServerPath}}/impressum.html" target="_blank"><u>{{.Translation.Impressum}}</u></a> - <a href="{{.ServerPath}}/dsgvo.html" target="_blank"><u>{{.Translation.PrivacyPolicy}}</u></a>
     </div>
+    <img class="footer-image" src="{{.ServerPath}}/static/Logo.svg" alt="">
   </footer>
 </body>
 

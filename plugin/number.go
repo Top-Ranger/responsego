@@ -41,15 +41,15 @@ func init() {
 
 const numberConfig = `
 <h1>%s</h1>
-<p>%s: <input id="Number" type="text"></p>
+<p><label for="Number">%s:</label> <input id="Number" type="text"></p>
 <p><button onclick="sendActivate('Number', JSON.stringify({'q': document.getElementById('Number').value}))">%s</button></p>
 <p><button onclick="saveElement('Number', JSON.stringify({'q': document.getElementById('Number').value}), '%s: '+document.getElementById('Number').value)">%s</button></p>
 `
 
 const numberUser = `
 <h1>{{.Question}}</h1>
-{{$.Translation.DisplayNumber}}: <input id="numberInput" type="number" onchange="document.getElementById('numberButton').disabled = document.getElementById('numberInput').value == ''">
-<button id="numberButton" onclick="if(!document.getElementById('numberInput').reportValidity()){return;};sendData('Number',document.getElementById('numberInput').value);document.getElementById('numberInput').disabled=true;document.getElementById('numberButton').disabled=true;" disabled>{{$.Translation.Submit}}</button>
+<p>{{$.Translation.DisplayNumber}}: <input id="numberInput" type="number" onchange="document.getElementById('numberButton').disabled = document.getElementById('numberInput').value == ''">
+<button id="numberButton" onclick="if(!document.getElementById('numberInput').reportValidity()){return;};sendData('Number',document.getElementById('numberInput').value);document.getElementById('numberInput').disabled=true;document.getElementById('numberButton').disabled=true;" disabled>{{$.Translation.Submit}}</button></p>
 `
 
 var numberUserTemplate = template.Must(template.New("numberUser").Parse(numberUser))
@@ -61,16 +61,16 @@ type numberUserStruct struct {
 
 const numberAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-		<td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+		<td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
 </table>
 <p><button onclick="sendData('Number', 'close')">{{.Translation.Finish}}</button></p>

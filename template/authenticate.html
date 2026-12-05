@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="{{.Translation.Language}}">
+<html lang="{{.Translation.Language}}" class="html-fullscreen">
 
 <head>
   <title>ResponseGo!</title>
@@ -15,32 +15,28 @@
 
 <body>
   <header>
-    <div style="margin-left: 1%">
-      ResponseGo!
-    </div>
+    <img class="header-image" src="{{.ServerPath}}/static/Logo.svg" alt="ResponseGo!">
+    <span class="header-title">ResponseGo!</span>
   </header>
 
-  <div>
-    <h1>{{.Key}}</h1>
-    <form method="POST">
-        <table style="border: none;">
-            <tr style="border: none; background-color: inherit;">
-              <td style="border: none;"><label for="name">{{.Translation.Username}}:</label></td>
-              <td style="border: none;"><input type="text" id="name" name="name" placeholder="{{.Translation.Username}}" maxlength="150"></td>
-            </tr>
-            <tr style="border: none; background-color: inherit;">
-              <td style="border: none;"><label for="password">{{.Translation.Password}}:</label></td>
-              <td style="border: none;"><input type="password" id="password" name="password" placeholder="{{.Translation.Password}}" maxlength="150"></td>
-            </tr>
-        </table>
-        <p><input type="submit" value="{{.Translation.Authenticate}}"></p>
-    </form>
+  <div class="mainbox">
+    <div class="block odd login-card">
+      <h1 class="centre">{{.Key}}</h1>
+      <form method="POST" class="login-form">
+        <label for="name">{{.Translation.Username}}</label>
+        <input type="text" id="name" name="name" placeholder="{{.Translation.Username}}" maxlength="150" autocomplete="username">
+        <label for="password">{{.Translation.Password}}</label>
+        <input type="password" id="password" name="password" placeholder="{{.Translation.Password}}" maxlength="150" autocomplete="current-password">
+        <p class="centre"><input type="submit" value="{{.Translation.Authenticate}}"></p>
+      </form>
+    </div>
   </div>
 
   <footer>
     <div>
       {{.Translation.CreatedBy}} <a href="https://msoll.eu/" target="_blank"><u>Marcus Soll</u></a> - <a href="{{.ServerPath}}/impressum.html" target="_blank"><u>{{.Translation.Impressum}}</u></a> - <a href="{{.ServerPath}}/dsgvo.html" target="_blank"><u>{{.Translation.PrivacyPolicy}}</u></a>
     </div>
+    <img class="footer-image" src="{{.ServerPath}}/static/Logo.svg" alt="">
   </footer>
 </body>
 

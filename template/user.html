@@ -21,9 +21,8 @@
 
 <body>
   <header>
-    <div style="margin-left: 1%">
-      ResponseGo!
-    </div>
+    <img class="header-image" src="{{.ServerPath}}/static/Logo.svg" alt="ResponseGo!">
+    <span class="header-title">ResponseGo!</span>
   </header>
 
   <div id="sentMessage" class="invisible message">
@@ -31,33 +30,38 @@
   </div>
 
   <div class="mainbox">
-    <div class="offline">
+    <div class="offline block odd centre">
       <h1>{{.Translation.NoConnection}}</h1>
     </div>
 
-    <div class="contentbox online" style="height: 20%">
-        <!---Symbols-->
-        <table style="border: none;">
-            <tr style="border: none; background-color: inherit;">
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}" onclick="sendIcon('slower')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/break.svg" alt="{{.Translation.Break}}" onclick="sendIcon('break')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/faster.svg" alt="{{.Translation.Faster}}" onclick="sendIcon('faster')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/question.svg" alt="{{.Translation.Question}}" onclick="sendIcon('question')"/></td>
-              <td style="border: none;"><img class="icon clickImage" src="{{.ServerPath}}/static/good.svg" alt="{{.Translation.Good}}" onclick="sendIcon('good')"/></td>
-            </tr>
-            <tr style="border: none; background-color: inherit;">
-              <td style="border: none;"><div id="_slower">{{.Translation.Slower}}</div></td>
-              <td style="border: none;"><div id="_break">{{.Translation.Break}}</div></td>
-              <td style="border: none;"><div id="_faster">{{.Translation.Faster}}</div></td>
-              <td style="border: none;"><div id="_question">{{.Translation.Question}}</div></td>
-              <td style="border: none;"><div id="_good">{{.Translation.Good}}</div></td>
-            </tr>
-          </table>
-  
+    <div class="contentbox online block even">
+      <!---Symbols-->
+      <div class="icon-grid">
+        <button class="icon-button" onclick="sendIcon('slower')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}">
+          <span id="_slower">{{.Translation.Slower}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('break')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/break.svg" alt="{{.Translation.Break}}">
+          <span id="_break">{{.Translation.Break}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('faster')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/faster.svg" alt="{{.Translation.Faster}}">
+          <span id="_faster">{{.Translation.Faster}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('question')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/question.svg" alt="{{.Translation.Question}}">
+          <span id="_question">{{.Translation.Question}}</span>
+        </button>
+        <button class="icon-button" onclick="sendIcon('good')">
+          <img class="icon clickImage" src="{{.ServerPath}}/static/good.svg" alt="{{.Translation.Good}}">
+          <span id="_good">{{.Translation.Good}}</span>
+        </button>
+      </div>
     </div>
 
-    <div id="_active" class="even contentbox online" style="height: 80%">
-        <!---Elements-->
+    <div id="_active" class="even contentbox online block grow">
+      <!---Elements-->
     </div>
   </div>
 
@@ -163,12 +167,59 @@
       e.classList.remove("invisible");
       setTimeout(function(){ e.classList.add("invisible"); }, 1000);
     }
+
+    // Disable all answer buttons with ids "<prefix>_button_<i>" and highlight the chosen cell.
+    function selectSingle(prefix, i) {
+      var btns = document.querySelectorAll('[id^="' + prefix + '_button_"]');
+      for(var k = 0; k < btns.length; k++) {
+        btns[k].disabled = true;
+      }
+      var c = document.getElementById(prefix + '_cell_' + i);
+      if(c !== null) {
+        c.classList.add('selected');
+      }
+    }
+
+    // Collect the state of all checkboxes "<prefix>_check_<i>" as "true;false;...".
+    function collectChecks(prefix) {
+      var out = [];
+      for(var i = 0; ; i++) {
+        var e = document.getElementById(prefix + '_check_' + i);
+        if(e === null) {
+          break;
+        }
+        out.push(e.checked);
+      }
+      return out.join(';');
+    }
+
+    // Disable the submit button and all checkboxes, highlight checked cells.
+    function lockChecks(prefix) {
+      var b = document.getElementById(prefix + '_button');
+      if(b !== null) {
+        b.disabled = true;
+      }
+      for(var i = 0; ; i++) {
+        var e = document.getElementById(prefix + '_check_' + i);
+        if(e === null) {
+          break;
+        }
+        e.disabled = true;
+        if(e.checked) {
+          var c = document.getElementById(prefix + '_cell_' + i);
+          if(c !== null) {
+            c.classList.add('selected');
+          }
+        }
+      }
+    }
   </script>
 
   <footer>
     <div>
       {{.Translation.CreatedBy}} <a href="https://msoll.eu/" target="_blank"><u>Marcus Soll</u></a> - <a href="{{.ServerPath}}/impressum.html" target="_blank"><u>{{.Translation.Impressum}}</u></a> - <a href="{{.ServerPath}}/dsgvo.html" target="_blank"><u>{{.Translation.PrivacyPolicy}}</u></a>
     </div>
+    <img class="footer-image" src="{{.ServerPath}}/static/Logo.svg" alt="">
   </footer>
 </body>
 

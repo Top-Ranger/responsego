@@ -40,38 +40,41 @@ func init() {
 
 const questionConfig = `
 <h1>%s</h1>
-<p>%s: <input id="Question" type="text"></p>
-<table style="border: none;">
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="Question_1" type="text"></td>
-        <td style="border: none;"><input id="Question_2" type="text"></td>
-        <td style="border: none;"><input id="Question_3" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="Question_4" type="text"></td>
-        <td style="border: none;"><input id="Question_5" type="text"></td>
-        <td style="border: none;"><input id="Question_6" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="Question_7" type="text"></td>
-        <td style="border: none;"><input id="Question_8" type="text"></td>
-        <td style="border: none;"><input id="Question_9" type="text"></td>
-    </tr>
-</table>
-<p><button onclick="sendActivate('Question', JSON.stringify({'1': document.getElementById('Question_1').value, '2': document.getElementById('Question_2').value, '3': document.getElementById('Question_3').value, '4': document.getElementById('Question_4').value, '5': document.getElementById('Question_5').value, '6': document.getElementById('Question_6').value, '7': document.getElementById('Question_7').value, '8': document.getElementById('Question_8').value, '9': document.getElementById('Question_9').value, 'q': document.getElementById('Question').value}))">%s</button></p>
-<p><button onclick="saveElement('Question', JSON.stringify({'1': document.getElementById('Question_1').value, '2': document.getElementById('Question_2').value, '3': document.getElementById('Question_3').value, '4': document.getElementById('Question_4').value, '5': document.getElementById('Question_5').value, '6': document.getElementById('Question_6').value, '7': document.getElementById('Question_7').value, '8': document.getElementById('Question_8').value, '9': document.getElementById('Question_9').value, 'q': document.getElementById('Question').value}), '%s: '+document.getElementById('Question').value)">%s</button></p>
+<p><label for="Question">%s:</label> <input id="Question" type="text"></p>
+<div class="form-grid">
+    <input id="Question_1" type="text" aria-label="1">
+    <input id="Question_2" type="text" aria-label="2">
+    <input id="Question_3" type="text" aria-label="3">
+    <input id="Question_4" type="text" aria-label="4">
+    <input id="Question_5" type="text" aria-label="5">
+    <input id="Question_6" type="text" aria-label="6">
+    <input id="Question_7" type="text" aria-label="7">
+    <input id="Question_8" type="text" aria-label="8">
+    <input id="Question_9" type="text" aria-label="9">
+</div>
+<p><button onclick="sendActivate('Question', questionData())">%s</button></p>
+<p><button onclick="saveElement('Question', questionData(), '%s: '+document.getElementById('Question').value)">%s</button></p>
+<script>
+function questionData() {
+	var d = {'q': document.getElementById('Question').value};
+	for(var i = 1; i <= 9; i++) {
+		d[''+i] = document.getElementById('Question_'+i).value;
+	}
+	return JSON.stringify(d);
+}
+</script>
 `
 
 const questionUser = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<div class="answer-list">
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td id="Question_cell_{{$i}}" style="border: none;">{{$e}}</td>
-		<td style="border: none;"><button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');document.getElementById('Question_cell_{{$i}}').style.backgroundColor='var(--primary-colour-dark)';var e=document.getElementById('Question_button_0'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_1'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_2'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_3'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_4'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_5'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_6'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_7'); if(e!=null){e.disabled=true;};var e=document.getElementById('Question_button_8'); if(e!=null){e.disabled=true;};">{{$.Translation.Submit}}</button></td>
-	</tr>
+    <div class="answer-row" id="Question_cell_{{$i}}">
+        <span class="answer-text">{{$e}}</span>
+        <button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');selectSingle('Question',{{$i}});">{{$.Translation.Submit}}</button>
+    </div>
 {{end}}
-</table>
+</div>
 `
 
 var questionUserTemplate = template.Must(template.New("questionUser").Parse(questionUser))
@@ -84,16 +87,16 @@ type questionUserStruct struct {
 
 const questionAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-		<td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+		<td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
 </table>
 <p><button onclick="sendData('Question', 'close')">{{.Translation.Finish}}</button></p>

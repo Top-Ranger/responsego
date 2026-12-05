@@ -41,39 +41,42 @@ func init() {
 
 const mcConfig = `
 <h1>%s</h1>
-<p>%s: <input id="MC" type="text"></p>
-<table style="border: none;">
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="MC_1" type="text"></td>
-        <td style="border: none;"><input id="MC_2" type="text"></td>
-        <td style="border: none;"><input id="MC_3" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="MC_4" type="text"></td>
-        <td style="border: none;"><input id="MC_5" type="text"></td>
-        <td style="border: none;"><input id="MC_6" type="text"></td>
-    </tr>
-    <tr style="border: none; background-color: inherit;">
-        <td style="border: none;"><input id="MC_7" type="text"></td>
-        <td style="border: none;"><input id="MC_8" type="text"></td>
-        <td style="border: none;"><input id="MC_9" type="text"></td>
-    </tr>
-</table>
-<p><button onclick="sendActivate('MultipleChoice', JSON.stringify({'1': document.getElementById('MC_1').value, '2': document.getElementById('MC_2').value, '3': document.getElementById('MC_3').value, '4': document.getElementById('MC_4').value, '5': document.getElementById('MC_5').value, '6': document.getElementById('MC_6').value, '7': document.getElementById('MC_7').value, '8': document.getElementById('MC_8').value, '9': document.getElementById('MC_9').value, 'q': document.getElementById('MC').value}))">%s</button></p>
-<p><button onclick="saveElement('MultipleChoice', JSON.stringify({'1': document.getElementById('MC_1').value, '2': document.getElementById('MC_2').value, '3': document.getElementById('MC_3').value, '4': document.getElementById('MC_4').value, '5': document.getElementById('MC_5').value, '6': document.getElementById('MC_6').value, '7': document.getElementById('MC_7').value, '8': document.getElementById('MC_8').value, '9': document.getElementById('MC_9').value, 'q': document.getElementById('MC').value}), '%s: '+document.getElementById('MC').value)">%s</button></p>
+<p><label for="MC">%s:</label> <input id="MC" type="text"></p>
+<div class="form-grid">
+    <input id="MC_1" type="text" aria-label="1">
+    <input id="MC_2" type="text" aria-label="2">
+    <input id="MC_3" type="text" aria-label="3">
+    <input id="MC_4" type="text" aria-label="4">
+    <input id="MC_5" type="text" aria-label="5">
+    <input id="MC_6" type="text" aria-label="6">
+    <input id="MC_7" type="text" aria-label="7">
+    <input id="MC_8" type="text" aria-label="8">
+    <input id="MC_9" type="text" aria-label="9">
+</div>
+<p><button onclick="sendActivate('MultipleChoice', mcData())">%s</button></p>
+<p><button onclick="saveElement('MultipleChoice', mcData(), '%s: '+document.getElementById('MC').value)">%s</button></p>
+<script>
+function mcData() {
+	var d = {'q': document.getElementById('MC').value};
+	for(var i = 1; i <= 9; i++) {
+		d[''+i] = document.getElementById('MC_'+i).value;
+	}
+	return JSON.stringify(d);
+}
+</script>
 `
 
 const mcUser = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<div class="answer-list">
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td id="Question_cell_{{$i}}" style="border: none;"><label for="Question_check_{{$i}}">{{$e}}</label></td>
-		<td style="border: none;"><input type="checkbox" id="Question_check_{{$i}}" name="{{$i}}" value="checked"></td>
-	</tr>
+    <label class="answer-row check-row" id="Question_cell_{{$i}}">
+        <input type="checkbox" id="Question_check_{{$i}}" name="{{$i}}" value="checked">
+        <span class="answer-text">{{$e}}</span>
+    </label>
 {{end}}
-</table>
-<button id="Question_button" onclick="sendData('MultipleChoice',''{{range $i, $e := .Answers}}+document.getElementById('Question_check_{{$i}}').checked+';'{{end}});document.getElementById('Question_button').disabled=true;var e=document.getElementById('Question_check_0'); if(e!=null){e.disabled=true; if(e.checked){document.getElementById('Question_cell_0').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_1'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_1').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_2'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_2').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_3'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_3').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_4'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_4').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_5'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_5').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_6'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_6').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_7'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_7').style.backgroundColor='var(--primary-colour-dark)'};};var e=document.getElementById('Question_check_8'); if(e!=null){e.disabled=true;if(e.checked){document.getElementById('Question_cell_8').style.backgroundColor='var(--primary-colour-dark)'};};">{{$.Translation.Submit}}</button>
+</div>
+<p><button id="Question_button" onclick="sendData('MultipleChoice', collectChecks('Question')); lockChecks('Question');">{{$.Translation.Submit}}</button></p>
 `
 
 var mcUserTemplate = template.Must(template.New("mcUser").Parse(mcUser))
@@ -86,16 +89,16 @@ type mcUserStruct struct {
 
 const mcAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-        <td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+        <td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
 </table>
 <p><button onclick="sendData('MultipleChoice', 'close')">{{.Translation.Finish}}</button></p>

@@ -41,16 +41,16 @@ func init() {
 
 const timeQuestionConfig = `
 <h1>%s</h1>
-<p>%s: <input id="TimeQuestion" type="text"></p>
-<p>%s: <input id="TimeQuestionPrecision" type="number" min="1" max="60" value="1"> %s</p>
+<p><label for="TimeQuestion">%s:</label> <input id="TimeQuestion" type="text"></p>
+<p><label for="TimeQuestionPrecision">%s:</label> <input id="TimeQuestionPrecision" type="number" min="1" max="60" value="1"> %s</p>
 <p><button onclick="sendActivate('TimeQuestion', JSON.stringify({'q': document.getElementById('TimeQuestion').value, 'p': document.getElementById('TimeQuestionPrecision').value}))">%s</button></p>
 <p><button onclick="saveElement('TimeQuestion', JSON.stringify({'q': document.getElementById('TimeQuestion').value, 'p': document.getElementById('TimeQuestionPrecision').value}), '%s: '+document.getElementById('TimeQuestion').value)">%s</button></p>
 `
 
 const timeQuestionUser = `
 <h1>{{.Question}}</h1>
-{{$.Translation.DisplayTimeQuestion}}: <input id="timeQuestionInput" type="time" onchange="document.getElementById('timeQuestionButton').disabled = document.getElementById('timeQuestionInput').value == ''">
-<button id="timeQuestionButton" onclick="if(!document.getElementById('timeQuestionInput').reportValidity()){return;};sendData('TimeQuestion',document.getElementById('timeQuestionInput').value);document.getElementById('timeQuestionInput').disabled=true;document.getElementById('timeQuestionButton').disabled=true;" disabled>{{$.Translation.Submit}}</button>
+<p>{{$.Translation.DisplayTimeQuestion}}: <input id="timeQuestionInput" type="time" onchange="document.getElementById('timeQuestionButton').disabled = document.getElementById('timeQuestionInput').value == ''">
+<button id="timeQuestionButton" onclick="if(!document.getElementById('timeQuestionInput').reportValidity()){return;};sendData('TimeQuestion',document.getElementById('timeQuestionInput').value);document.getElementById('timeQuestionInput').disabled=true;document.getElementById('timeQuestionButton').disabled=true;" disabled>{{$.Translation.Submit}}</button></p>
 `
 
 var timeQuestionUserTemplate = template.Must(template.New("timeQuestionUser").Parse(timeQuestionUser))
@@ -62,16 +62,16 @@ type timeQuestionUserStruct struct {
 
 const timeQuestionAdmin = `
 <h1>{{.Question}}</h1>
-<table style="border: none;">
+<table>
 {{range $i, $e := .Answers}}
-    <tr style="border: none;">
-        <td style="border: none;">{{$e.Question}}</td>
-		<td style="border: none;">{{$e.Count}}</td>
+    <tr>
+        <td>{{$e.Question}}</td>
+		<td>{{$e.Count}}</td>
 	</tr>
 {{end}}
-	<tr style="border: none;">
-		<td style="border: none;"><em>{{.Translation.Submitted}}</em></td>
-		<td style="border: none;"><em>{{.Submitted}}</em></td>
+	<tr>
+		<td><em>{{.Translation.Submitted}}</em></td>
+		<td><em>{{.Submitted}}</em></td>
 	</tr>
 </table>
 <p><button onclick="sendData('TimeQuestion', 'close')">{{.Translation.Finish}}</button></p>
