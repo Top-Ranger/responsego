@@ -26,6 +26,10 @@
     </div>
   </header>
 
+  <div id="errorMessage" class="invisible message">
+    <h1 id="errorText"></h1>
+  </div>
+
   <div class="mainbox">
     <div class="offline block odd centre">
       <h1>{{.Translation.NoConnection}}</h1>
@@ -300,8 +304,18 @@
         document.body.removeChild(downloadLink);
       } else if (data.Action === "candownload") {
         document.getElementById("_adminDownloadButton").removeAttribute('disabled');
+      } else if (data.Action === "error") {
+        showError(data.Data);
       }
     };
+
+    function showError(text) {
+      let t = document.getElementById("errorText");
+      t.textContent = text;
+      let e = document.getElementById("errorMessage");
+      e.classList.remove("invisible");
+      setTimeout(function(){ e.classList.add("invisible"); }, 6000);
+    }
 
     function sendActivate(from, data) {
       var s = JSON.stringify({"From": from, "Action": "activate", "Data": data});

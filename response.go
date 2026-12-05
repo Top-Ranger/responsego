@@ -55,6 +55,7 @@ const (
 	actionHTML          = "html"
 	actionData          = "data"
 	actionAdminDownload = "admindownload"
+	actionError         = "error"
 )
 
 const (
@@ -373,6 +374,18 @@ func (r *response) responseMain() {
 					err := p.Activate([]byte(m.Data))
 					if err != nil {
 						log.Printf("error activating plugin %s (%s): %s", m.From, r.Path, err.Error())
+						em := message{From: globalAction, Action: actionError, Data: err.Error()}
+						eb, merr := json.Marshal(em)
+						if merr != nil {
+							log.Printf("sending error (%s): %s", r.Path, merr.Error())
+						} else {
+							for k := range r.admins {
+								select {
+								case r.admins[k] <- eb:
+								default:
+								}
+							}
+						}
 						r.adminHTML = nil
 						r.userHTML = nil
 						r.adminData = nil
