@@ -110,8 +110,8 @@ function updateChart(b) {
 	try {
 	 var data = JSON.parse(b);
 	 console.log(data)
-	 chartData.data.datasets[0].data = data.Data;
-	 chart.update();
+	 window.rgoChartData.data.datasets[0].data = data.Data;
+	 window.rgoChart.update();
 	} catch (e) {
 	 console.log(e);
 	}

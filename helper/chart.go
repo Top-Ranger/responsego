@@ -79,6 +79,9 @@ var chartData = {
 	}
 };
 var chart = new Chart(ctx, chartData);
+// Deliberate export: randomgroup's admin view updates this chart via data messages.
+window.rgoChart = chart;
+window.rgoChartData = chartData;
 </script>
 `))
 
