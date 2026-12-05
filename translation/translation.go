@@ -59,6 +59,9 @@ type Translation struct {
 	ViewEditing           string
 	SaveElement           string
 	DownloadButton        string
+	CachedDownloads       string
+	ClearDownloadCache    string
+	OfflineReloadWarning  string
 	ClearElements         string
 	ReplaceElements       string
 	ResponseSent          string
