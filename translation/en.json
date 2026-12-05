@@ -38,8 +38,10 @@
     "Authenticate": "Authenticate",
     "CopyToClipboard": "Copy to clipboard",
     "Title": "Title",
-	"Seperator": "Seperator",
+    "Seperator": "Seperator",
     "CurrentlyConnected": "Currently connected",
     "Minutes": "Minutes",
-	"Precision": "Precision"
+    "Precision": "Precision",
+    "Amount": "Amount",
+    "AddOptions": "Add options"
 }

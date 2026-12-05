@@ -41,24 +41,53 @@ func init() {
 const questionConfig = `
 <h1>%s</h1>
 <p><label for="Question">%s:</label> <input id="Question" type="text"></p>
-<div class="form-grid">
+<div class="form-grid" id="QuestionGrid">
     <input id="Question_1" type="text" aria-label="1">
     <input id="Question_2" type="text" aria-label="2">
     <input id="Question_3" type="text" aria-label="3">
-    <input id="Question_4" type="text" aria-label="4">
-    <input id="Question_5" type="text" aria-label="5">
-    <input id="Question_6" type="text" aria-label="6">
-    <input id="Question_7" type="text" aria-label="7">
-    <input id="Question_8" type="text" aria-label="8">
-    <input id="Question_9" type="text" aria-label="9">
 </div>
+<p>
+    <label for="QuestionAddCount">%s:</label> <input id="QuestionAddCount" type="number" min="1" max="96" value="3">
+    <button type="button" onclick="questionAddOptions()">%s</button>
+</p>
 <p><button onclick="sendActivate('Question', questionData())">%s</button></p>
 <p><button onclick="saveElement('Question', questionData(), '%s: '+document.getElementById('Question').value)">%s</button></p>
 <script>
+function questionNextIndex() {
+	var i = 1;
+	while(document.getElementById('Question_'+i) !== null) {
+		i++;
+	}
+	return i;
+}
+
+function questionAddOptions() {
+	var n = parseInt(document.getElementById('QuestionAddCount').value);
+	if(isNaN(n) || n < 1) {
+		n = 1;
+	}
+	if(n > 96) {
+		n = 96;
+	}
+	var grid = document.getElementById('QuestionGrid');
+	for(var k = 0; k < n; k++) {
+		var idx = questionNextIndex();
+		var inp = document.createElement('input');
+		inp.type = 'text';
+		inp.id = 'Question_'+idx;
+		inp.setAttribute('aria-label', ''+idx);
+		grid.appendChild(inp);
+	}
+}
+
 function questionData() {
 	var d = {'q': document.getElementById('Question').value};
-	for(var i = 1; i <= 9; i++) {
-		d[''+i] = document.getElementById('Question_'+i).value;
+	for(var i = 1; ; i++) {
+		var e = document.getElementById('Question_'+i);
+		if(e === null) {
+			break;
+		}
+		d[''+i] = e.value;
 	}
 	return JSON.stringify(d);
 }
@@ -133,7 +162,7 @@ type question struct {
 
 func (q *question) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
-	return tl.DisplayQuestion, template.HTML(fmt.Sprintf(questionConfig, template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.SaveElement)))
+	return tl.DisplayQuestion, template.HTML(fmt.Sprintf(questionConfig, template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.Amount), template.HTMLEscapeString(tl.AddOptions), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayQuestion), template.HTMLEscapeString(tl.SaveElement)))
 }
 
 func (q *question) AdminHTMLChannel(c chan<- template.HTML) {
@@ -164,8 +193,11 @@ func (q *question) Activate(b []byte) error {
 		return fmt.Errorf("no question found")
 	}
 
-	for i := 1; i <= 9; i++ {
-		s := input[fmt.Sprintf("%d", i)]
+	for i := 1; i <= 100; i++ {
+		s, ok := input[fmt.Sprintf("%d", i)]
+		if !ok {
+			break
+		}
 		if s != "" {
 			q.QuestionAnswers = append(q.QuestionAnswers, s)
 		}

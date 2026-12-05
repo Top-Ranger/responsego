@@ -42,24 +42,53 @@ func init() {
 const mcConfig = `
 <h1>%s</h1>
 <p><label for="MC">%s:</label> <input id="MC" type="text"></p>
-<div class="form-grid">
+<div class="form-grid" id="MCGrid">
     <input id="MC_1" type="text" aria-label="1">
     <input id="MC_2" type="text" aria-label="2">
     <input id="MC_3" type="text" aria-label="3">
-    <input id="MC_4" type="text" aria-label="4">
-    <input id="MC_5" type="text" aria-label="5">
-    <input id="MC_6" type="text" aria-label="6">
-    <input id="MC_7" type="text" aria-label="7">
-    <input id="MC_8" type="text" aria-label="8">
-    <input id="MC_9" type="text" aria-label="9">
 </div>
+<p>
+    <label for="MCAddCount">%s:</label> <input id="MCAddCount" type="number" min="1" max="96" value="3">
+    <button type="button" onclick="mcAddOptions()">%s</button>
+</p>
 <p><button onclick="sendActivate('MultipleChoice', mcData())">%s</button></p>
 <p><button onclick="saveElement('MultipleChoice', mcData(), '%s: '+document.getElementById('MC').value)">%s</button></p>
 <script>
+function mcNextIndex() {
+	var i = 1;
+	while(document.getElementById('MC_'+i) !== null) {
+		i++;
+	}
+	return i;
+}
+
+function mcAddOptions() {
+	var n = parseInt(document.getElementById('MCAddCount').value);
+	if(isNaN(n) || n < 1) {
+		n = 1;
+	}
+	if(n > 96) {
+		n = 96;
+	}
+	var grid = document.getElementById('MCGrid');
+	for(var k = 0; k < n; k++) {
+		var idx = mcNextIndex();
+		var inp = document.createElement('input');
+		inp.type = 'text';
+		inp.id = 'MC_'+idx;
+		inp.setAttribute('aria-label', ''+idx);
+		grid.appendChild(inp);
+	}
+}
+
 function mcData() {
 	var d = {'q': document.getElementById('MC').value};
-	for(var i = 1; i <= 9; i++) {
-		d[''+i] = document.getElementById('MC_'+i).value;
+	for(var i = 1; ; i++) {
+		var e = document.getElementById('MC_'+i);
+		if(e === null) {
+			break;
+		}
+		d[''+i] = e.value;
 	}
 	return JSON.stringify(d);
 }
@@ -135,7 +164,7 @@ type mc struct {
 
 func (q *mc) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
-	return tl.DisplayMultipleChoice, template.HTML(fmt.Sprintf(mcConfig, template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.SaveElement)))
+	return tl.DisplayMultipleChoice, template.HTML(fmt.Sprintf(mcConfig, template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.Amount), template.HTMLEscapeString(tl.AddOptions), template.HTMLEscapeString(tl.Activate), template.HTMLEscapeString(tl.DisplayMultipleChoice), template.HTMLEscapeString(tl.SaveElement)))
 }
 
 func (q *mc) AdminHTMLChannel(c chan<- template.HTML) {
@@ -166,8 +195,11 @@ func (q *mc) Activate(b []byte) error {
 		return fmt.Errorf("no question found")
 	}
 
-	for i := 1; i <= 9; i++ {
-		s := input[fmt.Sprintf("%d", i)]
+	for i := 1; i <= 100; i++ {
+		s, ok := input[fmt.Sprintf("%d", i)]
+		if !ok {
+			break
+		}
 		if s != "" {
 			q.QuestionAnswers = append(q.QuestionAnswers, s)
 		}
