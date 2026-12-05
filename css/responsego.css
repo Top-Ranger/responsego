@@ -559,3 +559,8 @@ pre {
         height: 45vh;
     }
 }
+
+.answer-mark {
+    font-weight: bold;
+    margin-left: 0.4rem;
+}

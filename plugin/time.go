@@ -89,6 +89,7 @@ window.timeCheck = function(timeCorrect, timePrecision) {
 		f.className = 'feedback wrong-text';
 		lastAnswerFeedback = false;
 	}
+	showAnswerFeedback();
 }
 </script>
 `

@@ -175,6 +175,14 @@
       setTimeout(function(){ e.classList.add("invisible"); }, 1000);
     }
 
+    // Add a visible check/cross mark to an answer cell.
+    function markCell(c, ok) {
+      var mark = document.createElement("span");
+      mark.className = "answer-mark";
+      mark.textContent = ok ? "\u2713" : "\u2717";
+      c.appendChild(mark);
+    }
+
     // Show the personal right/wrong feedback banner. Survives the reveal (chart)
     // because lastAnswerFeedback is only reset when a new element is activated.
     function showAnswerFeedback() {
@@ -206,11 +214,14 @@
         if(correctArr !== null && typeof correctArr !== 'undefined') {
           if(correctArr[i] === true) {
             c.classList.add('correct');
+            markCell(c, true);
             lastAnswerFeedback = true;
           } else {
             c.classList.add('wrong');
+            markCell(c, false);
             lastAnswerFeedback = false;
           }
+          showAnswerFeedback();
         } else {
           lastAnswerFeedback = null;
         }
@@ -254,8 +265,10 @@
             if(correctArr !== null && typeof correctArr !== 'undefined') {
               if(correctArr[i] === true) {
                 c.classList.add('correct');
+                markCell(c, true);
               } else {
                 c.classList.add('wrong');
+                markCell(c, false);
                 allCorrect = false;
               }
             }
@@ -266,6 +279,7 @@
       }
       if(correctArr !== null && typeof correctArr !== 'undefined') {
         lastAnswerFeedback = anyChecked && allCorrect;
+        showAnswerFeedback();
       } else {
         lastAnswerFeedback = null;
       }

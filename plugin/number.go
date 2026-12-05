@@ -86,6 +86,7 @@ window.numberCheck = function(numberCorrect) {
 		f.className = 'feedback wrong-text';
 		lastAnswerFeedback = false;
 	}
+	showAnswerFeedback();
 }
 </script>
 `
