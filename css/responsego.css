@@ -210,6 +210,15 @@ pre {
     display: block;
 }
 
+.view {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
 .icon-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
@@ -425,7 +434,7 @@ pre {
     word-break: break-all;
 }
 
-#tabs {
+#tabs, #viewbar {
     display: flex;
     flex-wrap: nowrap;
     gap: 0.3rem;

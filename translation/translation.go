@@ -55,6 +55,8 @@ type Translation struct {
 	TabActiveContent      string
 	TabElements           string
 	TabSavedElements      string
+	ViewLive              string
+	ViewEditing           string
 	SaveElement           string
 	DownloadButton        string
 	ClearElements         string

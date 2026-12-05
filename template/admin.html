@@ -42,9 +42,15 @@
       <a href="{{.QR}}" target="_blank"><u>QR-Code</u></a>
     </div>
 
-    <div class="contentbox online block even">
-      <!---Symbols-->
-      <div class="icon-grid">
+    <div id="viewbar" class="online">
+      <button class="tabbutton tabbuttonactive" onclick="switchView('live')" data-view="live"><strong>{{.Translation.ViewLive}}</strong></button>
+      <button class="tabbutton" onclick="switchView('edit')" data-view="edit"><strong>{{.Translation.ViewEditing}}</strong></button>
+    </div>
+
+    <div id="view-live" class="view online">
+      <div class="contentbox block even">
+        <!---Symbols-->
+        <div class="icon-grid">
         <div class="stat-card">
           <img class="icon" src="{{.ServerPath}}/static/slower.svg" alt="{{.Translation.Slower}}">
           <span class="stat-count" id="_slower">0</span>
@@ -78,24 +84,25 @@
           <span class="stat-label">{{.Translation.CurrentlyConnected}}</span>
         </div>
       </div>
-    </div>
+      </div>
 
-    <div id="tabs" class="online">
-      <button class="tabbutton" onclick="openTab('_active')" data-tabname="_active"><strong>{{.Translation.TabActiveContent}}</strong></button>
-      <button class="tabbutton" onclick="openTab('_saved')" data-tabname="_saved"><strong>{{.Translation.TabSavedElements}}</strong></button>
-      {{range $i, $e := .Elements}}
-      <button class="tabbutton" onclick="openTab('{{$e.Name}}')" data-tabname="{{$e.Name}}">{{$e.Name}}</button>
-      {{end}}
-    </div>
-
-    <div id="_active" class="even contentbox tab block" data-tabname="_active">
-      <p><button id="_adminDownloadButton" disabled onclick="sendRequestDownload()">{{.Translation.DownloadButton}}</button></p>
-      <div id="_activeContent">
-        <!---Current page-->
+      <div class="even contentbox block grow">
+        <p><button id="_adminDownloadButton" disabled onclick="sendRequestDownload()">{{.Translation.DownloadButton}}</button></p>
+        <div id="_activeContent">
+          <!---Current page-->
+        </div>
       </div>
     </div>
 
-    <div class="even contentbox tab block" data-tabname="_saved">
+    <div id="view-edit" class="view online hidden">
+      <div id="tabs">
+        <button class="tabbutton" onclick="openTab('_saved')" data-tabname="_saved"><strong>{{.Translation.TabSavedElements}}</strong></button>
+        {{range $i, $e := .Elements}}
+        <button class="tabbutton" onclick="openTab('{{$e.Name}}')" data-tabname="{{$e.Name}}">{{$e.Name}}</button>
+        {{end}}
+      </div>
+
+      <div class="even contentbox tab block" data-tabname="_saved">
       <!---Saved elements-->
       <h1>{{.Translation.TabSavedElements}}</h1>
       <ul id="list_saved_elements">
@@ -105,19 +112,44 @@
       <p><input type="file" id="replaceSaved"> <button id="replaceSavedButton" disabled>{{.Translation.ReplaceElements}}</button></p>
     </div>
 
-    <!---Elements-->
-    {{range $i, $e := .Elements}}
-    <div class="even contentbox tab block" data-tabname="{{$e.Name}}">
-      {{$e.HTML}}
+      <!---Elements-->
+      {{range $i, $e := .Elements}}
+      <div class="even contentbox tab block" data-tabname="{{$e.Name}}">
+        {{$e.HTML}}
+      </div>
+      {{end}}
     </div>
-    {{end}}
   </div>
 
   <script>
     // should be function (b) {} or null
     var data_function = null;
 
+    var currentView = "live";
+    var currentTab = "_saved";
+
+    function switchView(view) {
+      currentView = view;
+      var v = document.getElementsByClassName("view");
+      for(var i = 0; i < v.length; i++) {
+        if(v[i].id == "view-" + view) {
+          v[i].classList.remove('hidden');
+        } else {
+          v[i].classList.add('hidden');
+        }
+      }
+      var b = document.querySelectorAll("#viewbar .tabbutton");
+      for(var i = 0; i < b.length; i++) {
+        if(b[i].dataset.view == view) {
+          b[i].classList.add('tabbuttonactive');
+        } else {
+          b[i].classList.remove('tabbuttonactive');
+        }
+      }
+    }
+
     function openTab(tab) {
+      currentTab = tab;
       var e = document.getElementsByClassName("tab");
       for(var i = 0; i < e.length; i++) {
         if(e[i].dataset.tabname == tab) {
@@ -126,7 +158,7 @@
           e[i].classList.add('hidden');
         }
       }
-      e = document.getElementsByClassName("tabbutton");
+      e = document.querySelectorAll("#tabs .tabbutton");
       for(var i = 0; i < e.length; i++) {
         if(e[i].dataset.tabname == tab) {
           e[i].classList.add('tabbuttonactive');
@@ -136,6 +168,7 @@
       }
     }
 
+    switchView("live");
     openTab("_saved");
 
     function setOffline(b) {
@@ -148,7 +181,6 @@
         for(var i = 0; i < h.length; i++) {
           h[i].classList.remove('hidden');
         }
-        openTab("__offline")
       } else {
         var h = document.getElementsByClassName("offline")
         for(var i = 0; i < h.length; i++) {
@@ -158,7 +190,8 @@
         for(var i = 0; i < h.length; i++) {
           h[i].classList.remove('hidden');
         }
-        openTab("_saved")
+        switchView(currentView);
+        openTab(currentTab);
       }
     }
 
@@ -322,7 +355,7 @@
       try{
         ws.send(s);
         document.getElementById("_adminDownloadButton").setAttribute('disabled', '');
-        openTab("_active")
+        switchView("live")
       } catch (e) {
         console.log(e);
         ws.close(4000, e.toString().substring(0, 40));
