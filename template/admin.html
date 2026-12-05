@@ -91,6 +91,10 @@
         <div id="_activeContent">
           <!---Current page-->
         </div>
+        <h2>{{.Translation.CachedDownloads}}</h2>
+        <ul id="list_cached_downloads">
+        </ul>
+        <p><button onclick="clearDownloadCache();">{{.Translation.ClearDownloadCache}}</button></p>
       </div>
     </div>
 
@@ -198,6 +202,9 @@
     setOffline(true);
 
     var lsName = "responsego_path_"+window.location.pathname
+    var lsDownloadName = "responsego_downloads_"+window.location.pathname
+    var currentFrom = "";
+    var currentData = "";
 
     function loadSaved(data) {
       var list = document.createElement("ul");
@@ -251,6 +258,13 @@
     ws.onopen = function() {
       setOffline(false);
     };
+
+    window.addEventListener("beforeunload", function(e) {
+      if(ws.readyState !== WebSocket.OPEN) {
+        e.preventDefault();
+        e.returnValue = "{{.Translation.OfflineReloadWarning}}";
+      }
+    });
 
     ws.onmessage = function(event){
       var data = JSON.parse(event.data);
@@ -329,6 +343,7 @@
           ws.close(4000, e.toString().substring(0, 40));
         }
       } else if (data.Action === "download") {
+        cacheDownload(data.Data);
         var downloadLink = document.createElement('a');
         downloadLink.href = window.URL.createObjectURL(new Blob([data.Data], {type: ' text/plain'}));
         downloadLink.download = window.location.pathname.split("/").slice(-1)[0] + ".data";
@@ -353,6 +368,8 @@
     function sendActivate(from, data) {
       var s = JSON.stringify({"From": from, "Action": "activate", "Data": data});
       try{
+        currentFrom = from;
+        currentData = data;
         ws.send(s);
         document.getElementById("_adminDownloadButton").setAttribute('disabled', '');
         switchView("live")
@@ -432,6 +449,94 @@
       downloadLink.click();
       document.body.removeChild(downloadLink);
     }
+
+    function getDownloadCache() {
+      var cache = [];
+      try {
+        cache = JSON.parse(localStorage.getItem(lsDownloadName));
+        if(cache == null) {
+          cache = [];
+        } else if(!Array.isArray(cache)) {
+          throw "not an array";
+        }
+      } catch(e) {
+        console.log(e);
+        cache = [];
+      }
+      return cache;
+    }
+
+    function renderDownloadCache() {
+      var cache = getDownloadCache();
+      var list = document.createElement("ul");
+      list.id = "list_cached_downloads";
+      for(var i = 0; i < cache.length; i++) {
+        var a = document.createElement("A");
+        a.textContent = cache[i].Label + " (" + new Date(cache[i].Timestamp).toLocaleString() + ")";
+        a.onclick = (function(idx) {
+          return function() {
+            downloadCached(idx);
+          };
+        })(i);
+        var li = document.createElement("LI");
+        li.appendChild(a);
+        list.appendChild(li);
+      }
+      document.getElementById('list_cached_downloads').replaceWith(list);
+    }
+
+    function cacheDownload(data) {
+      var cache = getDownloadCache();
+      var label = currentFrom;
+      if(currentFrom !== "" && currentData !== "") {
+        var save = [];
+        try {
+          save = JSON.parse(localStorage.getItem(lsName));
+          if(save == null) {
+            save = [];
+          }
+        } catch(e) {
+          console.log(e);
+          save = [];
+        }
+        for(var i = 0; i < save.length; i++) {
+          if(save[i].From === currentFrom && save[i].Data === currentData && save[i].Description) {
+            label = save[i].Description;
+            break;
+          }
+        }
+      }
+      if(label === "") {
+        label = window.location.pathname.split("/").slice(-1)[0];
+      }
+      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data});
+      try {
+        localStorage.setItem(lsDownloadName, JSON.stringify(cache));
+      } catch (e) {
+        console.log(e);
+      }
+      renderDownloadCache();
+    }
+
+    function downloadCached(index) {
+      var cache = getDownloadCache();
+      if(index < 0 || index >= cache.length) {
+        return;
+      }
+      var downloadLink = document.createElement('a');
+      downloadLink.href = window.URL.createObjectURL(new Blob([cache[index].Data], {type: ' text/plain'}));
+      downloadLink.download = window.location.pathname.split("/").slice(-1)[0] + "_" + index + ".data";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+    }
+
+    function clearDownloadCache() {
+      localStorage.removeItem(lsDownloadName);
+      renderDownloadCache();
+    }
+
+    renderDownloadCache();
 
     document.getElementById("replaceSavedButton").addEventListener("click", function(){
       if(document.getElementById("replaceSaved").files.length === 0) {
