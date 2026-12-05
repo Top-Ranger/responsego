@@ -393,7 +393,7 @@
       var file = document.getElementById("replaceSaved").files[0];
       var reader = new FileReader();
       reader.addEventListener('load', function(e) {
-  \t    loadSaved(e.target.result)
+        loadSaved(e.target.result)
        });
        reader.addEventListener('error', function() {
          alert('Error');
