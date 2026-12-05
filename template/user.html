@@ -21,8 +21,9 @@
 
 <body>
   <header>
-    <img class="header-image" src="{{.ServerPath}}/static/Logo.svg" alt="ResponseGo!">
-    <span class="header-title">ResponseGo!</span>
+    <div style="margin-left: 1%">
+      ResponseGo!
+    </div>
   </header>
 
   <div id="sentMessage" class="invisible message">
@@ -219,7 +220,6 @@
     <div>
       {{.Translation.CreatedBy}} <a href="https://msoll.eu/" target="_blank"><u>Marcus Soll</u></a> - <a href="{{.ServerPath}}/impressum.html" target="_blank"><u>{{.Translation.Impressum}}</u></a> - <a href="{{.ServerPath}}/dsgvo.html" target="_blank"><u>{{.Translation.PrivacyPolicy}}</u></a>
     </div>
-    <img class="footer-image" src="{{.ServerPath}}/static/Logo.svg" alt="">
   </footer>
 </body>
 
