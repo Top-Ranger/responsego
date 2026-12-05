@@ -124,10 +124,9 @@ const mcUser = `
     </label>
 {{end}}
 </div>
-<p><button id="Question_button" onclick="sendData('MultipleChoice', collectChecks('Question')); lockChecks('Question', mcCorrect);">{{$.Translation.Submit}}</button></p>
+<p><button id="Question_button" onclick="sendData('MultipleChoice', collectChecks('Question')); lockChecks('Question', {{if .AnyCorrect}}[{{range $j, $c := .Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}});">{{$.Translation.Submit}}</button></p>
 <script>
 lastAnswerFeedback = null;
-var mcCorrect = {{if .AnyCorrect}}[{{range $i, $c := .Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}};
 </script>
 `
 

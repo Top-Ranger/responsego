@@ -109,6 +109,8 @@ func (f *freetext) ReceiveAdminChannel(c <-chan []byte) {
 	f.adminInput = c
 }
 
+func (f *freetext) AllowMultipleSubmissions() bool { return true }
+
 func (f *freetext) Activate(b []byte) error {
 	f.Question = string(b)
 	go func() {

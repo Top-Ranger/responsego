@@ -161,6 +161,8 @@ func (w *wordcloud) ReceiveAdminChannel(c <-chan []byte) {
 	w.adminInput = c
 }
 
+func (w *wordcloud) AllowMultipleSubmissions() bool { return true }
+
 func (w *wordcloud) Activate(by []byte) error {
 	w.l.Lock()
 	defer w.l.Unlock()

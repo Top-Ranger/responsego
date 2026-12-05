@@ -57,6 +57,15 @@ type DownloadResultPlugin interface {
 	GetAdminDownload() []byte
 }
 
+// MultiSubmissionPlugin is an extended version of FeedbackPlugin for plugins
+// where a single user may submit multiple times (e.g. word clouds or free
+// text). Plugins not implementing this only accept the first submission of
+// each user; later submissions from the same connection are ignored.
+type MultiSubmissionPlugin interface {
+	FeedbackPlugin
+	AllowMultipleSubmissions() bool
+}
+
 // Authenticater allows to validate a username/password combination.
 // It can safely be assumed that LoadConfig will only be called once before Authenticate will be called.
 // Authenticate must be safely callable in parallel.

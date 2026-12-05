@@ -277,7 +277,7 @@
           var as = a.getElementsByTagName("script")
           for(var i = 0; i < as.length; i++) {
             try{
-              eval(as[i].innerText)
+              (0, eval)(as[i].innerText)
             } catch (e) {
               console.log("error while using eval to\n"+ as[i].innerText + "\n" + e)
             }

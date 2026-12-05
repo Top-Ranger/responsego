@@ -124,7 +124,7 @@
           a.innerHTML = data.Data;
           var as = a.getElementsByTagName("script")
           for(var i = 0; i < as.length; i++) {
-            eval(as[i].innerText)
+            (0, eval)(as[i].innerText)
           }
           showAnswerFeedback();
         } catch (e) {

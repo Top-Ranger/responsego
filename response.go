@@ -116,6 +116,9 @@ type response struct {
 	adminInput        chan []byte
 	userInput         chan []byte
 
+	answeredUsers            map[int]bool
+	allowMultipleSubmissions bool
+
 	nSlower   int
 	nBreak    int
 	nFaster   int
@@ -360,7 +363,12 @@ func (r *response) responseMain() {
 					r.userHTML = make(chan template.HTML, bufferSize)
 					r.adminInput = make(chan []byte, bufferSize)
 					r.userInput = make(chan []byte, bufferSize)
+					r.answeredUsers = make(map[int]bool)
+					r.allowMultipleSubmissions = false
 					p := fp()
+					if mp, ok := p.(registry.MultiSubmissionPlugin); ok {
+						r.allowMultipleSubmissions = mp.AllowMultipleSubmissions()
+					}
 					p.AdminHTMLChannel(r.adminHTML)
 					p.UserHTMLChannel(r.userHTML)
 					p.ReceiveAdminChannel(r.adminInput)
@@ -473,9 +481,22 @@ func (r *response) responseMain() {
 					}
 				case actionUserUpdate:
 					if m.From == r.currentPluginName {
-						select {
-						case r.userInput <- []byte(m.Data):
-						default:
+						if !r.allowMultipleSubmissions {
+							if r.answeredUsers[b.ID] {
+								// Only the first submission of each user counts
+								log.Printf("ignoring repeated submission from user %d (%s)", b.ID, r.Path)
+							} else {
+								r.answeredUsers[b.ID] = true
+								select {
+								case r.userInput <- []byte(m.Data):
+								default:
+								}
+							}
+						} else {
+							select {
+							case r.userInput <- []byte(m.Data):
+							default:
+							}
 						}
 					}
 				default:

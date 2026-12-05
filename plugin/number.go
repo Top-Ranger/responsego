@@ -59,12 +59,11 @@ function numberData() {
 const numberUser = `
 <h1>{{.Question}}</h1>
 <p>{{$.Translation.DisplayNumber}}: <input id="numberInput" type="number" onchange="document.getElementById('numberButton').disabled = document.getElementById('numberInput').value == ''">
-<button id="numberButton" onclick="if(!document.getElementById('numberInput').reportValidity()){return;};sendData('Number',document.getElementById('numberInput').value);numberCheck();document.getElementById('numberInput').disabled=true;document.getElementById('numberButton').disabled=true;" disabled>{{$.Translation.Submit}}</button></p>
+<button id="numberButton" onclick="if(!document.getElementById('numberInput').reportValidity()){return;};sendData('Number',document.getElementById('numberInput').value);numberCheck({{if .HasCorrect}}"{{.CorrectValue}}"{{else}}null{{end}});document.getElementById('numberInput').disabled=true;document.getElementById('numberButton').disabled=true;" disabled>{{$.Translation.Submit}}</button></p>
 <p id="numberFeedback" class="feedback"></p>
 <script>
 lastAnswerFeedback = null;
-var numberCorrect = {{if .HasCorrect}}"{{.CorrectValue}}"{{else}}null{{end}};
-function numberCheck() {
+function numberCheck(numberCorrect) {
 	var f = document.getElementById('numberFeedback');
 	if(numberCorrect === null) {
 		return;

@@ -120,13 +120,12 @@ const questionUser = `
 {{range $i, $e := .Answers}}
     <div class="answer-row" id="Question_cell_{{$i}}">
         <span class="answer-text">{{$e}}</span>
-        <button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');selectSingle('Question',{{$i}},questionCorrect);">{{$.Translation.Submit}}</button>
+        <button id="Question_button_{{$i}}" onclick="sendData('Question','{{$i}}');selectSingle('Question',{{$i}},{{if $.AnyCorrect}}[{{range $j, $c := $.Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}});">{{$.Translation.Submit}}</button>
     </div>
 {{end}}
 </div>
 <script>
 lastAnswerFeedback = null;
-var questionCorrect = {{if .AnyCorrect}}[{{range $i, $c := .Correct}}{{if $c}}true{{else}}false{{end}},{{end}}]{{else}}null{{end}};
 </script>
 `
 
