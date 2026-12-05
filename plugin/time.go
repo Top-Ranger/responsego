@@ -59,7 +59,7 @@ function timeQuestionData() {
 
 const timeQuestionUser = `
 <h1>{{.Question}}</h1>
-<p>{{$.Translation.DisplayTimeQuestion}}: <input id="timeQuestionInput" type="time" onchange="document.getElementById('timeQuestionButton').disabled = document.getElementById('timeQuestionInput').value == ''">
+<p>{{$.Translation.DisplayTimeQuestion}}: <input id="timeQuestionInput" type="time" oninput="document.getElementById('timeQuestionButton').disabled = document.getElementById('timeQuestionInput').value == ''">
 <button id="timeQuestionButton" onclick="if(!document.getElementById('timeQuestionInput').reportValidity()){return;};sendData('TimeQuestion',document.getElementById('timeQuestionInput').value);timeCheck({{if .HasCorrect}}'{{.CorrectValue}}'{{else}}null{{end}}, {{.PrecisionMinutes}});document.getElementById('timeQuestionInput').disabled=true;document.getElementById('timeQuestionButton').disabled=true;" disabled>{{$.Translation.Submit}}</button></p>
 <p id="timeFeedback" class="feedback{{if .HasCorrect}} has_correct{{end}}"></p>
 <script>
