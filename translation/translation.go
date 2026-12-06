@@ -61,6 +61,7 @@ type Translation struct {
 	DownloadButton        string
 	CachedDownloads       string
 	ClearDownloadCache    string
+	AutoSaved             string
 	OfflineReloadWarning  string
 	ClearElements         string
 	ReplaceElements       string
