@@ -270,14 +270,14 @@
     window.addEventListener("pagehide", function() {
       var b = document.getElementById("_adminDownloadButton");
       if(ws.readyState === WebSocket.OPEN && !b.disabled) {
-        requestDownload(currentFrom, currentData, false);
+        requestDownload(currentFrom, currentData, false, true);
       }
     });
 
     setInterval(function() {
       var b = document.getElementById("_adminDownloadButton");
       if(ws.readyState === WebSocket.OPEN && !b.disabled) {
-        requestDownload(currentFrom, currentData, false);
+        requestDownload(currentFrom, currentData, false, true);
       }
     }, 5000);
 
@@ -360,7 +360,7 @@
       } else if (data.Action === "download") {
         var pending = pendingDownloads.shift();
         if(pending === undefined) {
-          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true, "Auto": false};
+          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true, "Auto": false, "Rolling": false};
         }
         cacheDownload(data.Data, pending);
         if(pending.SaveFile) {
@@ -388,7 +388,7 @@
 
     function sendActivate(from, data) {
       if(!document.getElementById("_adminDownloadButton").disabled) {
-        requestDownload(currentFrom, currentData, false);
+        requestDownload(currentFrom, currentData, false, false);
       }
       var s = JSON.stringify({"From": from, "Action": "activate", "Data": data});
       try{
@@ -403,9 +403,9 @@
       }
     }
 
-    function requestDownload(from, data, saveFile) {
+    function requestDownload(from, data, saveFile, rolling) {
       var s = JSON.stringify({"From": "_global", "Action": "admindownload", "Data": ""});
-      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile, "Auto": !saveFile});
+      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile, "Auto": !saveFile, "Rolling": rolling === true});
       try{
         ws.send(s);
       } catch (e) {
@@ -540,11 +540,11 @@
         label = window.location.pathname.split("/").slice(-1)[0];
       }
       var key = pending.From + "\n" + pending.Data;
-      if(pending.Auto === true) {
-        // Rolling auto-save: keep only the latest auto-save per element, so the list is not spammed
-        cache = cache.filter(function(e) { return !(e.Auto === true && e.Key === key); });
+      if(pending.Auto === true && pending.Rolling === true) {
+        // Rolling auto-save: keep only the latest rolling auto-save per element, so the list is not spammed
+        cache = cache.filter(function(e) { return !(e.Auto === true && e.Rolling === true && e.Key === key); });
       }
-      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": pending.Auto === true, "Key": key});
+      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": pending.Auto === true, "Rolling": pending.Rolling === true, "Key": key});
       try {
         localStorage.setItem(lsDownloadName, JSON.stringify(cache));
       } catch (e) {
