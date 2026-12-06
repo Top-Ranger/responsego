@@ -91,7 +91,6 @@
           <!---Current page-->
         </div>
         <p><button id="_adminDownloadButton" disabled onclick="sendRequestDownload()">{{.Translation.DownloadButton}}</button></p>
-        <p id="_autosaveStatus" class="hidden"></p>
         <h2>{{.Translation.CachedDownloads}}</h2>
         <ul id="list_cached_downloads">
         </ul>
@@ -501,13 +500,9 @@
       var cache = getDownloadCache();
       var list = document.createElement("ul");
       list.id = "list_cached_downloads";
-      var lastAuto = -1;
       for(var i = 0; i < cache.length; i++) {
-        if(cache[i].Auto) {
-          lastAuto = i;
-        }
         var a = document.createElement("A");
-        a.textContent = cache[i].Label + (cache[i].Auto ? " [" + "{{.Translation.AutoSaved}}" + "]" : "") + " (" + new Date(cache[i].Timestamp).toLocaleString() + ")";
+        a.textContent = (cache[i].Auto ? "(" + "{{.Translation.AutoSaved}}" + ") " : "") + cache[i].Label + " (" + new Date(cache[i].Timestamp).toLocaleString() + ")";
         a.onclick = (function(idx) {
           return function() {
             downloadCached(idx);
@@ -518,15 +513,6 @@
         list.appendChild(li);
       }
       document.getElementById('list_cached_downloads').replaceWith(list);
-      var status = document.getElementById("_autosaveStatus");
-      if(status !== null) {
-        if(lastAuto >= 0) {
-          status.classList.remove("hidden");
-          status.textContent = "{{.Translation.AutoSaveLast}} " + new Date(cache[lastAuto].Timestamp).toLocaleString();
-        } else {
-          status.classList.add("hidden");
-        }
-      }
     }
 
     function cacheDownload(data, pending) {

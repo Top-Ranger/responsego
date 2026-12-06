@@ -35,7 +35,6 @@
     "CachedDownloads": "Download past questions",
     "ClearDownloadCache": "Clear download cache",
     "AutoSaved": "auto",
-    "AutoSaveLast": "Last auto-save:",
     "OfflineReloadWarning": "Connection lost! Reloading the page will not restore the connection. Cached downloads remain available.",
     "ClearElements": "Clear elements",
     "ReplaceElements": "Replace elements",

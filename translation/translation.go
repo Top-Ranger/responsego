@@ -62,7 +62,6 @@ type Translation struct {
 	CachedDownloads       string
 	ClearDownloadCache    string
 	AutoSaved             string
-	AutoSaveLast          string
 	OfflineReloadWarning  string
 	ClearElements         string
 	ReplaceElements       string
