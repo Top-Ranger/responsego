@@ -50,5 +50,6 @@
     "Amount": "Anzahl",
     "AddOptions": "Optionen hinzufügen",
     "Correct": "Richtig",
-    "Wrong": "Falsch"
+    "Wrong": "Falsch",
+    "ResetIconCount": "Symbolzähler zurücksetzen"
 }

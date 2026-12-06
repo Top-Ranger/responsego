@@ -78,6 +78,7 @@ type Translation struct {
 	AddOptions            string
 	Correct               string
 	Wrong                 string
+	ResetIconCount        string
 }
 
 const defaultLanguage = "en"

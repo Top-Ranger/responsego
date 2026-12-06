@@ -255,6 +255,21 @@ pre {
     color: #ffffff;
 }
 
+.icon-button.reset-button {
+    background-color: var(--table-hover);
+    border: 2px solid var(--primary-colour);
+}
+
+.icon-button.reset-button:hover {
+    background-color: var(--primary-colour);
+    color: #1a1a1a;
+}
+
+.icon-button.reset-button:active {
+    background-color: var(--primary-colour-dark);
+    color: #ffffff;
+}
+
 .stat-card {
     display: flex;
     flex-direction: column;
