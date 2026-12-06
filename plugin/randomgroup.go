@@ -270,10 +270,10 @@ func (rg *randomgroup) Activate(b []byte) error {
 	}
 
 	// Start plugin
-	go func() { rg.userHTML <- rg.userHTMLcache }()
-	go func() { rg.adminHTML <- rg.adminHTMLcache }()
 	rg.ctx = context.Background()
 	rg.ctx, rg.cancel = context.WithCancel(rg.ctx)
+	go func() { sendHTML(rg.ctx, rg.userHTML, rg.userHTMLcache) }()
+	go func() { sendHTML(rg.ctx, rg.adminHTML, rg.adminHTMLcache) }()
 	go rg.worker(rg.ctx)
 
 	// Return
@@ -324,7 +324,7 @@ func (rg *randomgroup) worker(ctx context.Context) {
 				log.Printf("randogroup: Error marshaling update: (%s)", err.Error())
 				continue
 			}
-			rg.adminData <- b
+			sendData(ctx, rg.adminData, b)
 		case <-done:
 			t.Stop()
 			return

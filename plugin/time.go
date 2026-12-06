@@ -217,6 +217,8 @@ func (n *timeQuestion) Activate(b []byte) error {
 
 	n.TimeQuestionAnswers = make(map[time.Time]int)
 
+	n.ctx = context.Background()
+	n.ctx, n.cancel = context.WithCancel(n.ctx)
 	go func() {
 		td := timeQuestionUserStruct{
 			Question:         n.Question,
@@ -230,14 +232,12 @@ func (n *timeQuestion) Activate(b []byte) error {
 		if err != nil {
 			log.Printf("error executing timeQuestionUser: %s", err.Error())
 		}
-		n.userHTML <- template.HTML(buf.Bytes())
+		sendHTML(n.ctx, n.userHTML, template.HTML(buf.Bytes()))
 	}()
 	go func() {
-		n.adminHTML <- n.getAdminPage()
+		sendHTML(n.ctx, n.adminHTML, n.getAdminPage())
 	}()
 
-	n.ctx = context.Background()
-	n.ctx, n.cancel = context.WithCancel(n.ctx)
 	go func() {
 		done := n.ctx.Done()
 		ticker := time.NewTicker(time.Second)
@@ -250,8 +250,8 @@ func (n *timeQuestion) Activate(b []byte) error {
 					n.Finished = true
 					n.AnswerLock.Unlock()
 					t := n.timeQuestionGetChart()
-					n.adminHTML <- t
-					n.userHTML <- t
+					sendHTML(n.ctx, n.adminHTML, t)
+					sendHTML(n.ctx, n.userHTML, t)
 				} else {
 					n.AnswerLock.Unlock()
 				}
@@ -278,7 +278,7 @@ func (n *timeQuestion) Activate(b []byte) error {
 				n.AnswerLock.Unlock()
 
 				if !finished && changed {
-					n.adminHTML <- n.getAdminPage()
+					sendHTML(n.ctx, n.adminHTML, n.getAdminPage())
 				}
 			case <-done:
 				return

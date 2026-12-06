@@ -199,6 +199,8 @@ func (n *number) Activate(b []byte) error {
 
 	n.NumberAnswers = make(map[int]int)
 
+	n.ctx = context.Background()
+	n.ctx, n.cancel = context.WithCancel(n.ctx)
 	go func() {
 		td := numberUserStruct{
 			Question:     n.Question,
@@ -211,14 +213,12 @@ func (n *number) Activate(b []byte) error {
 		if err != nil {
 			log.Printf("error executing numberUser: %s", err.Error())
 		}
-		n.userHTML <- template.HTML(buf.Bytes())
+		sendHTML(n.ctx, n.userHTML, template.HTML(buf.Bytes()))
 	}()
 	go func() {
-		n.adminHTML <- n.getAdminPage()
+		sendHTML(n.ctx, n.adminHTML, n.getAdminPage())
 	}()
 
-	n.ctx = context.Background()
-	n.ctx, n.cancel = context.WithCancel(n.ctx)
 	go func() {
 		done := n.ctx.Done()
 		ticker := time.NewTicker(time.Second)
@@ -231,8 +231,8 @@ func (n *number) Activate(b []byte) error {
 					n.Finished = true
 					n.AnswerLock.Unlock()
 					t := n.numberGetChart()
-					n.adminHTML <- t
-					n.userHTML <- t
+					sendHTML(n.ctx, n.adminHTML, t)
+					sendHTML(n.ctx, n.userHTML, t)
 				} else {
 					n.AnswerLock.Unlock()
 				}
@@ -258,7 +258,7 @@ func (n *number) Activate(b []byte) error {
 				n.AnswerLock.Unlock()
 
 				if !finished && changed {
-					n.adminHTML <- n.getAdminPage()
+					sendHTML(n.ctx, n.adminHTML, n.getAdminPage())
 				}
 			case <-done:
 				return

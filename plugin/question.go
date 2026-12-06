@@ -266,6 +266,8 @@ func (q *question) Activate(b []byte) error {
 
 	q.AnswerCount = make([]int, len(q.QuestionAnswers))
 
+	q.ctx = context.Background()
+	q.ctx, q.cancel = context.WithCancel(q.ctx)
 	go func() {
 		td := questionUserStruct{
 			Question:    q.Question,
@@ -279,14 +281,12 @@ func (q *question) Activate(b []byte) error {
 		if err != nil {
 			log.Printf("error executing questionUser: %s", err.Error())
 		}
-		q.userHTML <- template.HTML(buf.Bytes())
+		sendHTML(q.ctx, q.userHTML, template.HTML(buf.Bytes()))
 	}()
 	go func() {
-		q.adminHTML <- q.getAdminPage()
+		sendHTML(q.ctx, q.adminHTML, q.getAdminPage())
 	}()
 
-	q.ctx = context.Background()
-	q.ctx, q.cancel = context.WithCancel(q.ctx)
 	go func() {
 		done := q.ctx.Done()
 		ticker := time.NewTicker(time.Second)
@@ -299,8 +299,8 @@ func (q *question) Activate(b []byte) error {
 					q.Finished = true
 					q.AnswerLock.Unlock()
 					t := q.questionGetChart()
-					q.adminHTML <- t
-					q.userHTML <- t
+					sendHTML(q.ctx, q.adminHTML, t)
+					sendHTML(q.ctx, q.userHTML, t)
 				} else {
 					q.AnswerLock.Unlock()
 				}
@@ -328,7 +328,7 @@ func (q *question) Activate(b []byte) error {
 				q.AnswerLock.Unlock()
 
 				if !finished && changed {
-					q.adminHTML <- q.getAdminPage()
+					sendHTML(q.ctx, q.adminHTML, q.getAdminPage())
 				}
 			case <-done:
 				return

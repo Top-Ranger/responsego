@@ -186,8 +186,8 @@ func (w *wordcloud) Activate(by []byte) error {
 
 	b := template.HTML(buf.Bytes())
 	w.htmlCache = b
-	w.adminHTML <- b
-	w.userHTML <- b
+	sendHTML(w.ctx, w.adminHTML, b)
+	sendHTML(w.ctx, w.userHTML, b)
 
 	return nil
 }
@@ -267,8 +267,8 @@ func (w *wordcloud) wordcloudWorker(ctx context.Context) {
 				log.Printf("wordcloud: Error marshaling update: (%s)", err.Error())
 				continue
 			}
-			w.adminData <- j
-			w.userData <- j
+			sendData(w.ctx, w.adminData, j)
+			sendData(w.ctx, w.userData, j)
 		case <-done:
 			return
 		}
