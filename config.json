@@ -11,5 +11,6 @@
    "Authenticater": "BcryptFile",
    "AuthenticaterConfig": "./bcryptFile.json",
    "MaxConnectionsPerResponse": 5000,
-   "MaxTotalConnections": 20000
+   "MaxTotalConnections": 20000,
+   "MaxResponses": 1000
 }

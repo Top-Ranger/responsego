@@ -59,10 +59,19 @@ const (
 const (
 	defaultMaxConnectionsPerResponse = 5000
 	defaultMaxTotalConnections       = 20000
+	defaultMaxResponses              = 1000
+)
+
+const (
+	httpReadHeaderTimeout = 15 * time.Second
+	httpReadTimeout       = 60 * time.Second
+	httpWriteTimeout      = 60 * time.Second
+	httpIdleTimeout       = 120 * time.Second
 )
 
 var maxConnectionsPerResponse = int64(defaultMaxConnectionsPerResponse)
 var maxTotalConnections = int64(defaultMaxTotalConnections)
+var maxResponses = int64(defaultMaxResponses)
 
 var totalConnections atomic.Int64
 
@@ -118,7 +127,13 @@ func initialiseServer() error {
 	if serverStarted {
 		return nil
 	}
-	server = http.Server{Addr: config.Address}
+	server = http.Server{
+		Addr:              config.Address,
+		ReadHeaderTimeout: httpReadHeaderTimeout,
+		ReadTimeout:       httpReadTimeout,
+		WriteTimeout:      httpWriteTimeout,
+		IdleTimeout:       httpIdleTimeout,
+	}
 
 	// Do setup
 	rootPath = strings.Join([]string{config.ServerPath, "/"}, "")
@@ -311,6 +326,12 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 				textTemplate.Execute(rw, t)
 				return
 			}
+		}
+		if maxResponses > 0 && int64(len(responseCache)) >= maxResponses {
+			rw.WriteHeader(http.StatusServiceUnavailable)
+			t := textTemplateStruct{"503 Service Unavailable", translation.GetDefaultTranslation(), config.ServerPath}
+			textTemplate.Execute(rw, t)
+			return
 		}
 		b := make([]byte, 35)
 		_, err := rand.Read(b)
