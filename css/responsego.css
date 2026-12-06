@@ -563,7 +563,16 @@ pre {
 
 @media only screen and (max-width: 768px) {
     .icon-grid {
-        grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    }
+
+    .icon-button {
+        min-width: 0;
+        padding: 0.4rem 0.2rem;
+    }
+
+    .icon {
+        max-width: min(4.5rem, 100%);
     }
 
     .form-grid {
