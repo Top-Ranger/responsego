@@ -91,6 +91,7 @@
           <!---Current page-->
         </div>
         <p><button id="_adminDownloadButton" disabled onclick="sendRequestDownload()">{{.Translation.DownloadButton}}</button></p>
+        <p id="_autosaveStatus" class="hidden"></p>
         <h2>{{.Translation.CachedDownloads}}</h2>
         <ul id="list_cached_downloads">
         </ul>
@@ -267,6 +268,20 @@
       }
     });
 
+    window.addEventListener("pagehide", function() {
+      var b = document.getElementById("_adminDownloadButton");
+      if(ws.readyState === WebSocket.OPEN && !b.disabled) {
+        requestDownload(currentFrom, currentData, false);
+      }
+    });
+
+    setInterval(function() {
+      var b = document.getElementById("_adminDownloadButton");
+      if(ws.readyState === WebSocket.OPEN && !b.disabled) {
+        requestDownload(currentFrom, currentData, false);
+      }
+    }, 5000);
+
     ws.onmessage = function(event){
       var data = JSON.parse(event.data);
       if(data.Action === "slower") {
@@ -346,7 +361,7 @@
       } else if (data.Action === "download") {
         var pending = pendingDownloads.shift();
         if(pending === undefined) {
-          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true};
+          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true, "Auto": false};
         }
         cacheDownload(data.Data, pending);
         if(pending.SaveFile) {
@@ -391,7 +406,7 @@
 
     function requestDownload(from, data, saveFile) {
       var s = JSON.stringify({"From": "_global", "Action": "admindownload", "Data": ""});
-      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile});
+      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile, "Auto": !saveFile});
       try{
         ws.send(s);
       } catch (e) {
@@ -486,9 +501,13 @@
       var cache = getDownloadCache();
       var list = document.createElement("ul");
       list.id = "list_cached_downloads";
+      var lastAuto = -1;
       for(var i = 0; i < cache.length; i++) {
+        if(cache[i].Auto) {
+          lastAuto = i;
+        }
         var a = document.createElement("A");
-        a.textContent = cache[i].Label + " (" + new Date(cache[i].Timestamp).toLocaleString() + ")";
+        a.textContent = cache[i].Label + (cache[i].Auto ? " [" + "{{.Translation.AutoSaved}}" + "]" : "") + " (" + new Date(cache[i].Timestamp).toLocaleString() + ")";
         a.onclick = (function(idx) {
           return function() {
             downloadCached(idx);
@@ -499,6 +518,15 @@
         list.appendChild(li);
       }
       document.getElementById('list_cached_downloads').replaceWith(list);
+      var status = document.getElementById("_autosaveStatus");
+      if(status !== null) {
+        if(lastAuto >= 0) {
+          status.classList.remove("hidden");
+          status.textContent = "{{.Translation.AutoSaveLast}} " + new Date(cache[lastAuto].Timestamp).toLocaleString();
+        } else {
+          status.classList.add("hidden");
+        }
+      }
     }
 
     function cacheDownload(data, pending) {
@@ -525,7 +553,7 @@
       if(label === "") {
         label = window.location.pathname.split("/").slice(-1)[0];
       }
-      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data});
+      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": pending.Auto === true});
       try {
         localStorage.setItem(lsDownloadName, JSON.stringify(cache));
       } catch (e) {
