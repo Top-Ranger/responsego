@@ -360,7 +360,7 @@
       } else if (data.Action === "download") {
         var pending = pendingDownloads.shift();
         if(pending === undefined) {
-          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true, "Auto": false, "Rolling": false};
+          pending = {"From": currentFrom, "Data": currentData, "SaveFile": true, "Rolling": false};
         }
         cacheDownload(data.Data, pending);
         if(pending.SaveFile) {
@@ -405,7 +405,7 @@
 
     function requestDownload(from, data, saveFile, rolling) {
       var s = JSON.stringify({"From": "_global", "Action": "admindownload", "Data": ""});
-      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile, "Auto": !saveFile, "Rolling": rolling === true});
+      pendingDownloads.push({"From": from, "Data": data, "SaveFile": saveFile, "Rolling": rolling === true});
       try{
         ws.send(s);
       } catch (e) {
@@ -540,11 +540,14 @@
         label = window.location.pathname.split("/").slice(-1)[0];
       }
       var key = pending.From + "\n" + pending.Data;
-      if(pending.Auto === true && pending.Rolling === true) {
-        // Rolling auto-save: keep only the latest rolling auto-save per element, so the list is not spammed
-        cache = cache.filter(function(e) { return !(e.Auto === true && e.Rolling === true && e.Key === key); });
+      var rolling = pending.Rolling === true;
+      if(pending.SaveFile !== true) {
+        // Auto-saves supersede the rolling auto-save of the same element:
+        // rolling saves replace it (no spam), the on-switch save removes it
+        // and is stored as a regular entry without the (auto) prefix.
+        cache = cache.filter(function(e) { return !(e.Rolling === true && e.Key === key); });
       }
-      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": pending.Auto === true, "Rolling": pending.Rolling === true, "Key": key});
+      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": rolling, "Rolling": rolling, "Key": key});
       try {
         localStorage.setItem(lsDownloadName, JSON.stringify(cache));
       } catch (e) {
