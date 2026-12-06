@@ -532,8 +532,13 @@ pre {
 
 .wc-wrap {
     width: 100%;
-    max-width: 45rem;
-    height: 40vh;
+    max-width: 50rem;
+    height: 55vh;
+    margin: 0 auto;
+}
+
+.wc-wrap canvas {
+    display: block;
     margin: 0 auto;
 }
 
