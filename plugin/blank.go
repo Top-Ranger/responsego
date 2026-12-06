@@ -67,10 +67,10 @@ func (b *blank) ReceiveAdminChannel(c <-chan []byte) {
 }
 
 func (b *blank) Activate(by []byte) error {
-	go func() { b.userHTML <- "" }()
-	go func() { b.adminHTML <- "" }()
 	b.ctx = context.Background()
 	b.ctx, b.cancel = context.WithCancel(b.ctx)
+	go func() { sendHTML(b.ctx, b.userHTML, "") }()
+	go func() { sendHTML(b.ctx, b.adminHTML, "") }()
 	go func() {
 		done := b.ctx.Done()
 		for {

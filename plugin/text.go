@@ -71,10 +71,10 @@ func (t *text) ReceiveAdminChannel(c <-chan []byte) {
 
 func (t *text) Activate(b []byte) error {
 	t.html = helper.Format(b)
-	go func() { t.userHTML <- t.html }()
-	go func() { t.adminHTML <- t.html }()
 	t.ctx = context.Background()
 	t.ctx, t.cancel = context.WithCancel(t.ctx)
+	go func() { sendHTML(t.ctx, t.userHTML, t.html) }()
+	go func() { sendHTML(t.ctx, t.adminHTML, t.html) }()
 	go func() {
 		done := t.ctx.Done()
 		for {

@@ -119,6 +119,8 @@ func (f *freetext) AllowMultipleSubmissions() bool { return true }
 
 func (f *freetext) Activate(b []byte) error {
 	f.Question = string(b)
+	f.ctx = context.Background()
+	f.ctx, f.cancel = context.WithCancel(f.ctx)
 	go func() {
 		td := freetextUserStruct{
 			Question:    f.Question,
@@ -129,14 +131,12 @@ func (f *freetext) Activate(b []byte) error {
 		if err != nil {
 			log.Printf("error executing freetextUser: %s", err.Error())
 		}
-		f.userHTML <- template.HTML(buf.Bytes())
+		sendHTML(f.ctx, f.userHTML, template.HTML(buf.Bytes()))
 	}()
 	go func() {
-		f.adminHTML <- f.getAdminPage()
+		sendHTML(f.ctx, f.adminHTML, f.getAdminPage())
 	}()
 
-	f.ctx = context.Background()
-	f.ctx, f.cancel = context.WithCancel(f.ctx)
 	go func() {
 		done := f.ctx.Done()
 		ticker := time.NewTicker(5 * time.Second)
@@ -162,7 +162,7 @@ func (f *freetext) Activate(b []byte) error {
 				f.NumberChanged = false
 				f.AnswerLock.Unlock()
 				if changed {
-					f.adminHTML <- f.getAdminPage()
+					sendHTML(f.ctx, f.adminHTML, f.getAdminPage())
 				}
 			case <-done:
 				return

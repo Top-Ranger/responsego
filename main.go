@@ -48,6 +48,7 @@ type ConfigStruct struct {
 	AuthenticaterConfig       string
 	MaxConnectionsPerResponse *int
 	MaxTotalConnections       *int
+	MaxResponses              *int
 }
 
 var config ConfigStruct
@@ -80,6 +81,10 @@ func loadConfig(path string) (ConfigStruct, error) {
 	if c.MaxTotalConnections == nil {
 		v := defaultMaxTotalConnections
 		c.MaxTotalConnections = &v
+	}
+	if c.MaxResponses == nil {
+		v := defaultMaxResponses
+		c.MaxResponses = &v
 	}
 
 	return c, nil
@@ -123,6 +128,7 @@ func main() {
 	config = c
 	maxConnectionsPerResponse = int64(*config.MaxConnectionsPerResponse)
 	maxTotalConnections = int64(*config.MaxTotalConnections)
+	maxResponses = int64(*config.MaxResponses)
 
 	err = translation.SetDefaultTranslation(config.Language)
 	if err != nil {

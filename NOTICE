@@ -27,6 +27,13 @@ If they are not set, the defaults are 5000 simultaneous connections per response
 Set a value to 0 or a negative value to deliberately allow unlimited connections.
 If a limit is reached, new websocket connections are rejected with '503 Service Unavailable' (per response, excess connections are closed immediately).
 
+The number of simultaneous response pages can be limited via 'MaxResponses' in 'config.json' (default: 1000).
+Set it to 0 or a negative value to deliberately allow unlimited responses.
+If the limit is reached, new responses are rejected with '503 Service Unavailable' until the garbage collector frees unused ones.
+
+To protect the server against slow clients, the HTTP server uses the following timeouts: 15 seconds for reading request headers, 60 seconds for reading a full request (including body), 60 seconds for writing a response and 120 seconds idle between keep-alive requests.
+These timeouts do not affect websocket connections, which are managed separately (see below).
+
 To protect the server against overload, single websocket messages are limited to 1 MiB and dead connections are closed after 60 seconds without a pong.
 Stored results are also bounded: the FreeText plugin keeps at most 10000 answers or 64 MiB, the Wordcloud plugin at most 100000 unique words or 64 MiB (oldest entries are dropped first).
 
