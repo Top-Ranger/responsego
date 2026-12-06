@@ -50,5 +50,6 @@
     "Amount": "Amount",
     "AddOptions": "Add options",
     "Correct": "Correct",
-    "Wrong": "Wrong"
+    "Wrong": "Wrong",
+    "ResetIconCount": "Reset icon count"
 }

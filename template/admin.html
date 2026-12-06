@@ -77,7 +77,9 @@
           <span class="stat-label">{{.Translation.Good}}</span>
         </div>
         <div class="stat-card">
-          <button onclick="resetIcons()">Reset icon count</button>
+          <button class="icon-button" onclick="resetIcons()" title="{{.Translation.ResetIconCount}}" aria-label="{{.Translation.ResetIconCount}}">
+            <img class="icon" src="{{.ServerPath}}/static/reset.svg" alt="{{.Translation.ResetIconCount}}">
+          </button>
         </div>
         <div class="stat-card">
           <span class="stat-count" id="_connected">0</span>
