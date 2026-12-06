@@ -16,6 +16,7 @@
 package authenticater
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 
@@ -32,6 +33,7 @@ import (
 // All entries must be in plain text
 type PlainFile struct {
 	users map[string]string
+	dummy string
 }
 
 func init() {
@@ -59,16 +61,18 @@ func (p *PlainFile) LoadConfig(b []byte) error {
 		}
 		p.users[data[i][0]] = helper.EncodePassword(data[i][1])
 	}
+	p.dummy = helper.EncodePassword("dummy")
 	return nil
 }
 
 // Authenticate validates a user/password configuration. It is safe for parallel usage.
 func (p *PlainFile) Authenticate(user, password string) (bool, error) {
+	h := helper.EncodePassword(password)
 	pw, ok := p.users[user]
 	if !ok {
-		return false, nil
+		pw = p.dummy
 	}
-	if pw == helper.EncodePassword(password) {
+	if subtle.ConstantTimeCompare([]byte(pw), []byte(h)) == 1 {
 		return true, nil
 	}
 	return false, nil

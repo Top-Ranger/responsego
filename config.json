@@ -9,5 +9,7 @@
    "LogLogin": true,
    "NeedAuthenticationForNew": true,
    "Authenticater": "BcryptFile",
-   "AuthenticaterConfig": "./bcryptFile.json"
+   "AuthenticaterConfig": "./bcryptFile.json",
+   "MaxConnectionsPerResponse": 5000,
+   "MaxTotalConnections": 20000
 }

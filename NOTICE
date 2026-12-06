@@ -22,6 +22,14 @@ A sample configration can be found at 'config.json'.
 To create a response link, simply browse to the future location of the response page.
 No seperate creation is needed.
 
+Connection limits can be configured in 'config.json' via 'MaxConnectionsPerResponse' and 'MaxTotalConnections'.
+If they are not set, the defaults are 5000 simultaneous connections per response and 20000 connections in total (server-wide).
+Set a value to 0 or a negative value to deliberately allow unlimited connections.
+If a limit is reached, new websocket connections are rejected with '503 Service Unavailable' (per response, excess connections are closed immediately).
+
+To protect the server against overload, single websocket messages are limited to 1 MiB and dead connections are closed after 60 seconds without a pong.
+Stored results are also bounded: the FreeText plugin keeps at most 10000 answers or 64 MiB, the Wordcloud plugin at most 100000 unique words or 64 MiB (oldest entries are dropped first).
+
 ResponseGo! is licenced under Apache-2.0.
 
 ++++++++++++++++++++++++++++++++++++++++++++

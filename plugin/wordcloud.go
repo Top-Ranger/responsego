@@ -121,6 +121,7 @@ type wordcloud struct {
 
 	update       int
 	wordcloudMap map[string]int
+	totalBytes   int
 	cacheHTML    template.HTML
 	l            sync.Mutex
 	htmlCache    template.HTML
@@ -131,6 +132,11 @@ type wordcloudUpdate struct {
 	Data   []int
 	Update int
 }
+
+const (
+	maxWordcloudWords = 100000
+	maxWordcloudBytes = 64 << 20
+)
 
 func (w *wordcloud) ConfigHTML() (string, template.HTML) {
 	tl := translation.GetDefaultTranslation()
@@ -169,6 +175,7 @@ func (w *wordcloud) Activate(by []byte) error {
 	w.ctx = context.Background()
 	w.ctx, w.cancel = context.WithCancel(w.ctx)
 	w.wordcloudMap = make(map[string]int)
+	w.totalBytes = 0
 
 	go w.wordcloudWorker(w.ctx)
 	var buf bytes.Buffer
@@ -213,9 +220,7 @@ func (w *wordcloud) wordcloudWorker(ctx context.Context) {
 			word = strings.ToLower(word)
 			word = strings.TrimSpace(word)
 			if word != "" {
-				i, _ := w.wordcloudMap[word]
-				w.wordcloudMap[word] = i + 1
-				w.update++
+				w.addWord(word)
 			}
 			w.l.Unlock()
 		case b := <-w.userInput:
@@ -224,9 +229,7 @@ func (w *wordcloud) wordcloudWorker(ctx context.Context) {
 			word = strings.ToLower(word)
 			word = strings.TrimSpace(word)
 			if word != "" {
-				i, _ := w.wordcloudMap[word]
-				w.wordcloudMap[word] = i + 1
-				w.update++
+				w.addWord(word)
 			}
 			w.l.Unlock()
 		case <-ticker.C:
@@ -270,6 +273,19 @@ func (w *wordcloud) wordcloudWorker(ctx context.Context) {
 			return
 		}
 	}
+}
+
+func (w *wordcloud) addWord(word string) {
+	_, exists := w.wordcloudMap[word]
+	if !exists && (len(w.wordcloudMap) >= maxWordcloudWords || w.totalBytes+len(word) > maxWordcloudBytes) {
+		return
+	}
+	if !exists {
+		w.totalBytes += len(word)
+	}
+	i, _ := w.wordcloudMap[word]
+	w.wordcloudMap[word] = i + 1
+	w.update++
 }
 
 func (w *wordcloud) GetAdminDownload() []byte {

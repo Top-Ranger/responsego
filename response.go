@@ -149,7 +149,7 @@ func websocketReader(stopWriter context.CancelFunc, target chan<- readMessage, w
 		_, b, err := ws.ReadMessage()
 		if err != nil {
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNormalClosure) {
-				log.Printf("socket error (%s): %s", r.Path, err)
+				log.Printf("socket error (%s): %s", sanitizeLogString(r.Path), err)
 			}
 			return
 		}
@@ -157,7 +157,7 @@ func websocketReader(stopWriter context.CancelFunc, target chan<- readMessage, w
 		select {
 		case target <- readMessage{ID: id, message: b}:
 		case <-t.C:
-			log.Printf("socket read (%s): can not write to channel", r.Path)
+			log.Printf("socket read (%s): can not write to channel", sanitizeLogString(r.Path))
 		}
 	}
 }
@@ -165,14 +165,22 @@ func websocketReader(stopWriter context.CancelFunc, target chan<- readMessage, w
 func websocketWriter(stopWriter context.Context, from <-chan []byte, ws *websocket.Conn, r *response, id int) {
 	defer ws.Close()
 	defer r.removeWS(id)
+	pingTicker := time.NewTicker(wsPingPeriod)
+	defer pingTicker.Stop()
 	for {
 		select {
 		case b := <-from:
+			ws.SetWriteDeadline(time.Now().Add(wsWriteWait))
 			err := ws.WriteMessage(websocket.TextMessage, b)
 			if err != nil {
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNormalClosure) {
-					log.Printf("socket error (%s): %s", r.Path, err)
+					log.Printf("socket error (%s): %s", sanitizeLogString(r.Path), err)
 				}
+				return
+			}
+		case <-pingTicker.C:
+			ws.SetWriteDeadline(time.Now().Add(wsWriteWait))
+			if err := ws.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
 			}
 		case <-r.ctx.Done():
@@ -188,6 +196,16 @@ func (r *response) removeWS(id int) {
 	defer r.l.Unlock()
 	delete(r.admins, id)
 	delete(r.users, id)
+	totalConnections.Add(-1)
+}
+
+func prepareWS(ws *websocket.Conn) {
+	ws.SetReadLimit(maxWSMessageSize)
+	ws.SetReadDeadline(time.Now().Add(wsPongWait))
+	ws.SetPongHandler(func(string) error {
+		ws.SetReadDeadline(time.Now().Add(wsPongWait))
+		return nil
+	})
 }
 
 // NewResponse creates a new response object (including startup of all required goroutines).
@@ -217,17 +235,24 @@ func (r *response) AddUser(ws *websocket.Conn) {
 	r.l.Lock()
 	defer r.l.Unlock()
 
+	if maxConnectionsPerResponse > 0 && int64(len(r.admins)+len(r.users)) >= maxConnectionsPerResponse {
+		ws.Close()
+		return
+	}
+	prepareWS(ws)
+
 	w := make(chan []byte, bufferSize)
 	r.users[r.currentID] = w
 	ctx, close := context.WithCancel(context.Background())
 	go websocketReader(close, r.readUser, ws, r, r.currentID)
 	go websocketWriter(ctx, w, ws, r, r.currentID)
+	totalConnections.Add(1)
 	r.currentID++
 	if r.currentPlugin != nil {
 		m := message{From: r.currentPluginName, Action: actionHTML, Data: string(r.currentPlugin.GetLastHTMLUser())}
 		b, err := json.Marshal(&m)
 		if err != nil {
-			log.Printf("user HTML (%s) plugin %s: %s", r.Path, r.currentPluginName, err.Error())
+			log.Printf("user HTML (%s) plugin %s: %s", sanitizeLogString(r.Path), r.currentPluginName, err.Error())
 		} else {
 			select {
 			case w <- []byte(b):
@@ -241,17 +266,24 @@ func (r *response) AddAdmin(ws *websocket.Conn) {
 	r.l.Lock()
 	defer r.l.Unlock()
 
+	if maxConnectionsPerResponse > 0 && int64(len(r.admins)+len(r.users)) >= maxConnectionsPerResponse {
+		ws.Close()
+		return
+	}
+	prepareWS(ws)
+
 	w := make(chan []byte, bufferSize)
 	r.admins[r.currentID] = w
 	ctx, close := context.WithCancel(context.Background())
 	go websocketReader(close, r.readAdmins, ws, r, r.currentID)
 	go websocketWriter(ctx, w, ws, r, r.currentID)
+	totalConnections.Add(1)
 	r.currentID++
 	if r.currentPlugin != nil {
 		m := message{From: r.currentPluginName, Action: actionHTML, Data: string(r.currentPlugin.GetLastHTMLAdmin())}
 		b, err := json.Marshal(&m)
 		if err != nil {
-			log.Printf("admin HTML (%s) plugin %s: %s", r.Path, r.currentPluginName, err.Error())
+			log.Printf("admin HTML (%s) plugin %s: %s", sanitizeLogString(r.Path), r.currentPluginName, err.Error())
 		} else {
 			select {
 			case w <- []byte(b):
@@ -280,7 +312,7 @@ func (r *response) WriteUserPage(rw http.ResponseWriter) {
 	}
 	err := userTemplate.Execute(rw, td)
 	if err != nil {
-		log.Printf("can not write user page (%s): %s", r.Path, err.Error())
+		log.Printf("can not write user page (%s): %s", sanitizeLogString(r.Path), err.Error())
 	}
 }
 
@@ -305,12 +337,12 @@ func (r *response) WriteAdminPage(rw http.ResponseWriter) {
 	}
 	err = adminTemplate.Execute(rw, td)
 	if err != nil {
-		log.Printf("can not write admin page (%s): %s", r.Path, err.Error())
+		log.Printf("can not write admin page (%s): %s", sanitizeLogString(r.Path), err.Error())
 	}
 }
 
 func (r *response) responseMain() {
-	log.Printf("starting %s", r.Path)
+	log.Printf("starting %s", sanitizeLogString(r.Path))
 
 	updateUserTicker := time.NewTicker(5 * time.Second)
 	defer updateUserTicker.Stop()
@@ -326,7 +358,7 @@ func (r *response) responseMain() {
 				var m message
 				err := json.Unmarshal(b.message, &m)
 				if err != nil {
-					log.Printf("read admin (%s): can not parse '%s': %s", r.Path, b.message, err.Error())
+					log.Printf("read admin (%s): can not parse '%s': %s", sanitizeLogString(r.Path), sanitizeLogString(string(b.message)), err.Error())
 					return
 				}
 				switch m.Action {
@@ -356,7 +388,7 @@ func (r *response) responseMain() {
 					}
 					fp, ok := registry.GetFeedbackPlugins(m.From)
 					if !ok {
-						log.Printf("error unknown plugin %s (%s)", m.From, r.Path)
+						log.Printf("error unknown plugin %s (%s)", m.From, sanitizeLogString(r.Path))
 						return
 					}
 					r.adminHTML = make(chan template.HTML, bufferSize)
@@ -381,11 +413,11 @@ func (r *response) responseMain() {
 					}
 					err := p.Activate([]byte(m.Data))
 					if err != nil {
-						log.Printf("error activating plugin %s (%s): %s", m.From, r.Path, err.Error())
+						log.Printf("error activating plugin %s (%s): %s", m.From, sanitizeLogString(r.Path), err.Error())
 						em := message{From: globalAction, Action: actionError, Data: err.Error()}
 						eb, merr := json.Marshal(em)
 						if merr != nil {
-							log.Printf("sending error (%s): %s", r.Path, merr.Error())
+							log.Printf("sending error (%s): %s", sanitizeLogString(r.Path), merr.Error())
 						} else {
 							for k := range r.admins {
 								select {
@@ -408,7 +440,7 @@ func (r *response) responseMain() {
 						m := message{From: globalAction, Action: canDownload, Data: ""}
 						b, err := json.Marshal(m)
 						if err != nil {
-							log.Printf("sending candownload (%s): %s", r.Path, err.Error())
+							log.Printf("sending candownload (%s): %s", sanitizeLogString(r.Path), err.Error())
 						} else {
 							for k := range r.admins {
 								select {
@@ -434,7 +466,7 @@ func (r *response) responseMain() {
 							m := message{From: globalAction, Action: downloadData, Data: string(result)}
 							b, err := json.Marshal(m)
 							if err != nil {
-								log.Printf("sending download (%s): %s", r.Path, err.Error())
+								log.Printf("sending download (%s): %s", sanitizeLogString(r.Path), err.Error())
 							}
 							select {
 							case c <- b:
@@ -457,7 +489,7 @@ func (r *response) responseMain() {
 				var m message
 				err := json.Unmarshal(b.message, &m)
 				if err != nil {
-					log.Printf("read admin (%s): can not parse '%s': %s", r.Path, b.message, err.Error())
+					log.Printf("read admin (%s): can not parse '%s': %s", sanitizeLogString(r.Path), sanitizeLogString(string(b.message)), err.Error())
 					return
 				}
 				switch m.Action {
@@ -484,7 +516,7 @@ func (r *response) responseMain() {
 						if !r.allowMultipleSubmissions {
 							if r.answeredUsers[b.ID] {
 								// Only the first submission of each user counts
-								log.Printf("ignoring repeated submission from user %d (%s)", b.ID, r.Path)
+								log.Printf("ignoring repeated submission from user %d (%s)", b.ID, sanitizeLogString(r.Path))
 							} else {
 								r.answeredUsers[b.ID] = true
 								select {
@@ -512,7 +544,7 @@ func (r *response) responseMain() {
 				m := message{From: r.currentPluginName, Action: actionHTML, Data: string(t)}
 				b, err := json.Marshal(&m)
 				if err != nil {
-					log.Printf("admin HTML (%s) plugin %s: %s", r.Path, r.currentPluginName, err.Error())
+					log.Printf("admin HTML (%s) plugin %s: %s", sanitizeLogString(r.Path), r.currentPluginName, err.Error())
 					return
 				}
 
@@ -531,7 +563,7 @@ func (r *response) responseMain() {
 				m := message{From: r.currentPluginName, Action: actionHTML, Data: string(t)}
 				b, err := json.Marshal(&m)
 				if err != nil {
-					log.Printf("user HTML (%s) plugin %s: %s", r.Path, r.currentPluginName, err.Error())
+					log.Printf("user HTML (%s) plugin %s: %s", sanitizeLogString(r.Path), r.currentPluginName, err.Error())
 					return
 				}
 
@@ -550,7 +582,7 @@ func (r *response) responseMain() {
 				m := message{From: r.currentPluginName, Action: actionData, Data: string(t)}
 				b, err := json.Marshal(&m)
 				if err != nil {
-					log.Printf("admin data (%s) plugin %s: %s", r.Path, r.currentPluginName, err.Error())
+					log.Printf("admin data (%s) plugin %s: %s", sanitizeLogString(r.Path), r.currentPluginName, err.Error())
 					return
 				}
 
@@ -569,7 +601,7 @@ func (r *response) responseMain() {
 				m := message{From: r.currentPluginName, Action: actionData, Data: string(t)}
 				b, err := json.Marshal(&m)
 				if err != nil {
-					log.Printf("user data (%s) plugin %s: %s", r.Path, r.currentPluginName, err.Error())
+					log.Printf("user data (%s) plugin %s: %s", sanitizeLogString(r.Path), r.currentPluginName, err.Error())
 					return
 				}
 
@@ -605,7 +637,7 @@ func (r *response) responseMain() {
 					r.userInput = nil
 				}
 			}()
-			log.Printf("stopping %s", r.Path)
+			log.Printf("stopping %s", sanitizeLogString(r.Path))
 			return
 		}
 	}
@@ -615,7 +647,7 @@ func (r *response) sendIconUpdate(icon string, data int) {
 	m := message{From: globalAction, Action: icon, Data: strconv.Itoa(data)}
 	b, err := json.Marshal(m)
 	if err != nil {
-		log.Printf("sending icons (%s): %s", r.Path, err.Error())
+		log.Printf("sending icons (%s): %s", sanitizeLogString(r.Path), err.Error())
 	}
 	for k := range r.admins {
 		select {
