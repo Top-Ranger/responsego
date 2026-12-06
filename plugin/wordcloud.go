@@ -53,51 +53,72 @@ var wordcloudHTML = template.Must(template.New("wordcloud").Parse(`
 <input class="fullwidth" type="text" id="InputData" rows="4" autocomplete="off" maxlength="25">
 <p><button onclick="sendData('Wordcloud', document.getElementById('InputData').value); document.getElementById('InputData').value = ''">{{.Translation.Submit}}</button></p>
 <script>
-var ctx = document.getElementById('ctx').getContext('2d');
-var wc = {
-  type: 'wordCloud',
-  data: {
-    labels: [""],
-    datasets: [
-      {
-		label: '{{.Title}}',
-        data: [0],
-      },
-    ],
-  },
-  options: {
-	plugins: {
-		tooltip: {
-		  enabled: false
-		}
-	  },
-	  elements: {
-      word: {
-        padding: 5
-      },
-    },
-  },
-};
-var wcChart = new Chart(ctx, wc);
-var wcUpdate = 0;
+var wcCanvas = document.getElementById('ctx');
+var wcUpdate = -1;
+var wcLastData = null;
+var wcPalette = ['#179e9e', '#FF1212', '#2b6cb0', '#b7791f', '#6b46c1', '#2c7a7b', '#c53030', '#1a1a1a'];
+
+function wcColor(word) {
+  var h = 0;
+  for(var i = 0; i < word.length; i++) {
+    h = (h * 31 + word.charCodeAt(i)) & 0x7fffffff;
+  }
+  return wcPalette[h % wcPalette.length];
+}
 
 data_function = function(b) {
-	setTimeout(updateWordcloud(b), 1000);
-};
-
-function updateWordcloud(b) {
    try {
 	var data = JSON.parse(b);
-	console.log(data);
 	if(wcUpdate != data.Update){
-  	  wc.data.labels = data.Labels;
-      wc.data.datasets[0].data = data.Data;
-	  wcUpdate = data.Update
-	  wcChart.update();
+	  wcUpdate = data.Update;
+	  wcLastData = data;
+	  wcRender();
 	}
    } catch (e) {
     console.log(e);
    }
+};
+
+window.addEventListener('resize', function() {
+  if(wcLastData !== null) {
+    wcRender();
+  }
+});
+
+function wcRender() {
+  var wrap = wcCanvas.parentElement;
+  wcCanvas.width = wrap.clientWidth;
+  wcCanvas.height = wrap.clientHeight;
+  var list = [];
+  var max = 0;
+  for(var i = 0; i < wcLastData.Labels.length; i++) {
+    if(wcLastData.Labels[i] === '') {
+      continue;
+    }
+    list.push([wcLastData.Labels[i], wcLastData.Data[i]]);
+    if(wcLastData.Data[i] > max) {
+      max = wcLastData.Data[i];
+    }
+  }
+  if(list.length === 0 || max <= 0) {
+    wcCanvas.getContext('2d').clearRect(0, 0, wcCanvas.width, wcCanvas.height);
+    return;
+  }
+  var maxFont = Math.max(30, Math.min(wcCanvas.width, wcCanvas.height) / 6);
+  WordCloud(wcCanvas, {
+    list: list,
+    fontFamily: 'Oxygen, sans-serif',
+    weightFactor: function(weight) { return Math.max(1, maxFont * Math.sqrt(weight / max)); },
+    minSize: 9,
+    color: function(word) { return wcColor(word); },
+    backgroundColor: 'rgba(0, 0, 0, 0)',
+    wait: list.length <= 150 ? 25 : 0,
+    rotateRatio: 0.5,
+    rotationSteps: 2,
+    gridSize: 8,
+    drawOutOfBound: false,
+    shrinkToFit: true
+  });
 };
 
 document.getElementById("wc_bug").classList.add("hidden")
