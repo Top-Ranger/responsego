@@ -35,17 +35,19 @@ import (
 
 // ConfigStruct contains all configuration options for PollGo!
 type ConfigStruct struct {
-	Language                 string
-	Address                  string
-	GCMinutes                int
-	PathImpressum            string
-	PathDSGVO                string
-	ServerPath               string
-	ServerName               string
-	LogLogin                 bool
-	NeedAuthenticationForNew bool
-	Authenticater            string
-	AuthenticaterConfig      string
+	Language                  string
+	Address                   string
+	GCMinutes                 int
+	PathImpressum             string
+	PathDSGVO                 string
+	ServerPath                string
+	ServerName                string
+	LogLogin                  bool
+	NeedAuthenticationForNew  bool
+	Authenticater             string
+	AuthenticaterConfig       string
+	MaxConnectionsPerResponse *int
+	MaxTotalConnections       *int
 }
 
 var config ConfigStruct
@@ -70,6 +72,15 @@ func loadConfig(path string) (ConfigStruct, error) {
 	}
 	c.ServerPath = strings.TrimSuffix(c.ServerPath, "/")
 	c.ServerName = strings.TrimSuffix(c.ServerName, "/")
+
+	if c.MaxConnectionsPerResponse == nil {
+		v := defaultMaxConnectionsPerResponse
+		c.MaxConnectionsPerResponse = &v
+	}
+	if c.MaxTotalConnections == nil {
+		v := defaultMaxTotalConnections
+		c.MaxTotalConnections = &v
+	}
 
 	return c, nil
 }
@@ -110,6 +121,8 @@ func main() {
 		panic(err)
 	}
 	config = c
+	maxConnectionsPerResponse = int64(*config.MaxConnectionsPerResponse)
+	maxTotalConnections = int64(*config.MaxTotalConnections)
 
 	err = translation.SetDefaultTranslation(config.Language)
 	if err != nil {

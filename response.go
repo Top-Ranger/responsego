@@ -235,7 +235,7 @@ func (r *response) AddUser(ws *websocket.Conn) {
 	r.l.Lock()
 	defer r.l.Unlock()
 
-	if len(r.admins)+len(r.users) >= maxConnectionsPerResponse {
+	if maxConnectionsPerResponse > 0 && int64(len(r.admins)+len(r.users)) >= maxConnectionsPerResponse {
 		ws.Close()
 		return
 	}
@@ -266,7 +266,7 @@ func (r *response) AddAdmin(ws *websocket.Conn) {
 	r.l.Lock()
 	defer r.l.Unlock()
 
-	if len(r.admins)+len(r.users) >= maxConnectionsPerResponse {
+	if maxConnectionsPerResponse > 0 && int64(len(r.admins)+len(r.users)) >= maxConnectionsPerResponse {
 		ws.Close()
 		return
 	}

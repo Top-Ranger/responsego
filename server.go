@@ -50,13 +50,19 @@ var responseCacheLock = sync.Mutex{}
 var upgrader = websocket.Upgrader{}
 
 const (
-	maxWSMessageSize          = 1 << 20
-	wsPongWait                = 60 * time.Second
-	wsPingPeriod              = 45 * time.Second
-	wsWriteWait               = 10 * time.Second
-	maxConnectionsPerResponse = 5000
-	maxTotalConnections       = 20000
+	maxWSMessageSize = 1 << 20
+	wsPongWait       = 60 * time.Second
+	wsPingPeriod     = 45 * time.Second
+	wsWriteWait      = 10 * time.Second
 )
+
+const (
+	defaultMaxConnectionsPerResponse = 5000
+	defaultMaxTotalConnections       = 20000
+)
+
+var maxConnectionsPerResponse = int64(defaultMaxConnectionsPerResponse)
+var maxTotalConnections = int64(defaultMaxTotalConnections)
 
 var totalConnections atomic.Int64
 
@@ -342,7 +348,7 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if totalConnections.Load() >= maxTotalConnections {
+		if maxTotalConnections > 0 && totalConnections.Load() >= maxTotalConnections {
 			rw.WriteHeader(http.StatusServiceUnavailable)
 			t := textTemplateStruct{"503 Service Unavailable", translation.GetDefaultTranslation(), config.ServerPath}
 			textTemplate.Execute(rw, t)
@@ -374,7 +380,7 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if totalConnections.Load() >= maxTotalConnections {
+	if maxTotalConnections > 0 && totalConnections.Load() >= maxTotalConnections {
 		rw.WriteHeader(http.StatusServiceUnavailable)
 		t := textTemplateStruct{"503 Service Unavailable", translation.GetDefaultTranslation(), config.ServerPath}
 		textTemplate.Execute(rw, t)
