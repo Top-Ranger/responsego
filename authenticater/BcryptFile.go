@@ -33,6 +33,7 @@ import (
 // All entries must be in plain text. The hash must be a base64 encoded password. Can be generated using tools like bcrypt_password_hash (https://github.com/Top-Ranger/bcrypt_password_hash).
 type BcryptFile struct {
 	users map[string][]byte
+	dummy []byte
 }
 
 func init() {
@@ -65,6 +66,11 @@ func (bf *BcryptFile) LoadConfig(b []byte) error {
 		}
 		bf.users[data[i][0]] = decoded
 	}
+	dummy, err := bcrypt.GenerateFromPassword([]byte("dummy"), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	bf.dummy = dummy
 	return nil
 }
 
@@ -72,7 +78,7 @@ func (bf *BcryptFile) LoadConfig(b []byte) error {
 func (bf *BcryptFile) Authenticate(user, password string) (bool, error) {
 	pw, ok := bf.users[user]
 	if !ok {
-		return false, nil
+		pw = bf.dummy
 	}
 	if err := bcrypt.CompareHashAndPassword(pw, []byte(password)); err == nil {
 		return true, nil

@@ -68,6 +68,11 @@ const freetextAdmin = `
 
 var freetextAdminTemplate = template.Must(template.New("questionAdmin").Parse(freetextAdmin))
 
+const (
+	maxFreeTextAnswers = 10000
+	maxFreeTextBytes   = 64 << 20
+)
+
 type freetextAdminStruct struct {
 	Question    string
 	Answers     []string
@@ -84,6 +89,7 @@ type freetext struct {
 
 	Question      string
 	Answers       []string
+	totalBytes    int
 	NumberChanged bool
 	AnswerLock    sync.Mutex
 }
@@ -140,7 +146,13 @@ func (f *freetext) Activate(b []byte) error {
 			case <-f.adminInput:
 			case b := <-f.userInput:
 				f.AnswerLock.Lock()
-				f.Answers = append(f.Answers, string(b))
+				a := string(b)
+				for len(f.Answers) > 0 && (len(f.Answers) >= maxFreeTextAnswers || f.totalBytes+len(a) > maxFreeTextBytes) {
+					f.totalBytes -= len(f.Answers[0])
+					f.Answers = f.Answers[1:]
+				}
+				f.Answers = append(f.Answers, a)
+				f.totalBytes += len(a)
 				f.NumberChanged = true
 				f.AnswerLock.Unlock()
 

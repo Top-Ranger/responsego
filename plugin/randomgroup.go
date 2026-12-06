@@ -73,11 +73,7 @@ const randomgroupUser = `
 <div id="RandomGroup" class="block even"></div>
 
 <script>
-var randomGroup = [
-{{range $i, $e := .Texts}}
-'{{$e}}',
-{{end}}
-];
+var randomGroup = {{.TextsJSON}};
 
 var randomGroupSelection = Math.floor(Math.random() * randomGroup.length);
 document.getElementById("RandomGroup").innerHTML = randomGroup[randomGroupSelection];
@@ -88,7 +84,7 @@ var randomgroupUserTemplate = template.Must(template.New("randomgroupConfig").Pa
 
 type randomgroupUserStruct struct {
 	Headline    string
-	Texts       []template.HTML
+	TextsJSON   template.JS
 	Translation translation.Translation
 }
 
@@ -208,19 +204,28 @@ func (rg *randomgroup) Activate(b []byte) error {
 		return err
 	}
 	directSplit := strings.Split(config.Text, config.Seperator)
-	split := make([]template.HTML, 0, len(directSplit))
+	texts := make([]string, 0, len(directSplit))
 	for i := range directSplit {
 		directSplit[i] = strings.TrimSpace(directSplit[i])
 		if directSplit[i] != "" {
 			f := helper.Format([]byte(directSplit[i]))
 			if f != "" {
-				split = append(split, template.HTML(strings.ReplaceAll(string(f), "'", "\"")))
+				texts = append(texts, string(f))
 			}
 		}
 	}
 
-	if len(split) == 0 {
+	if len(texts) == 0 {
 		return errors.New("randomgroup: at least one group must have valid text")
+	}
+
+	split := make([]template.HTML, len(texts))
+	for i := range texts {
+		split[i] = template.HTML(texts[i])
+	}
+	textsJSON, err := json.Marshal(texts)
+	if err != nil {
+		return err
 	}
 
 	rg.numAnswers = len(split)
@@ -232,7 +237,7 @@ func (rg *randomgroup) Activate(b []byte) error {
 	{
 		td := randomgroupUserStruct{
 			Headline:    config.Title,
-			Texts:       split,
+			TextsJSON:   template.JS(textsJSON),
 			Translation: tl,
 		}
 		var buf bytes.Buffer

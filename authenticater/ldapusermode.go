@@ -125,7 +125,7 @@ func (l *LDAPUserMode) Authenticate(user, password string) (bool, error) {
 		}
 	}
 
-	err = conn.Bind(fmt.Sprintf(l.BindUserPattern, user), password)
+	err = conn.Bind(fmt.Sprintf(l.BindUserPattern, ldap.EscapeDN(user)), password)
 	if err != nil {
 		if ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials) { // This is an
 			return false, nil

@@ -31,6 +31,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Top-Ranger/responsego/helper"
@@ -47,6 +48,31 @@ var stopGC context.CancelFunc
 var responseCache = make(map[string]*response)
 var responseCacheLock = sync.Mutex{}
 var upgrader = websocket.Upgrader{}
+
+const (
+	maxWSMessageSize          = 1 << 20
+	wsPongWait                = 60 * time.Second
+	wsPingPeriod              = 45 * time.Second
+	wsWriteWait               = 10 * time.Second
+	maxConnectionsPerResponse = 5000
+	maxTotalConnections       = 20000
+)
+
+var totalConnections atomic.Int64
+
+func sanitizeLogString(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, s)
+	r := []rune(s)
+	if len(r) > 256 {
+		r = r[:256]
+	}
+	return string(r)
+}
 
 var authenticateTemplate *template.Template
 
@@ -211,6 +237,7 @@ func initialiseServer() error {
 }
 
 func rootHandle(rw http.ResponseWriter, r *http.Request) {
+	rw.Header().Set("Cache-Control", "no-store")
 	if r.URL.Path == rootPath || r.URL.Path == config.ServerPath || r.URL.Path == "/" {
 		tl := translation.GetDefaultTranslation()
 		t := textTemplateStruct{"<h1>ResponseGo!</h1>", tl, config.ServerPath}
@@ -269,7 +296,7 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 				}
 				// All ok - continue creation
 				if config.LogLogin {
-					log.Printf("Creating new response for '%s': %s", username, key)
+					log.Printf("Creating new response for '%s': %s", sanitizeLogString(username), sanitizeLogString(key))
 				}
 
 			default:
@@ -301,7 +328,7 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 		// Admin connection
 		if subtle.ConstantTimeCompare([]byte(pw), []byte(response.Password)) == 0 {
 			if config.LogLogin {
-				log.Printf("Failed authentication from %s (%s)", GetRealIP(r), key)
+				log.Printf("Failed authentication from %s (%s)", GetRealIP(r), sanitizeLogString(key))
 			}
 			rw.WriteHeader(http.StatusForbidden)
 			t := textTemplateStruct{"403 Forbidden", translation.GetDefaultTranslation(), config.ServerPath}
@@ -312,6 +339,13 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 		if ws == "" {
 			// no websocket
 			response.WriteAdminPage(rw)
+			return
+		}
+
+		if totalConnections.Load() >= maxTotalConnections {
+			rw.WriteHeader(http.StatusServiceUnavailable)
+			t := textTemplateStruct{"503 Service Unavailable", translation.GetDefaultTranslation(), config.ServerPath}
+			textTemplate.Execute(rw, t)
 			return
 		}
 
@@ -337,6 +371,13 @@ func rootHandle(rw http.ResponseWriter, r *http.Request) {
 	if ws == "" {
 		// no websocket
 		response.WriteUserPage(rw)
+		return
+	}
+
+	if totalConnections.Load() >= maxTotalConnections {
+		rw.WriteHeader(http.StatusServiceUnavailable)
+		t := textTemplateStruct{"503 Service Unavailable", translation.GetDefaultTranslation(), config.ServerPath}
+		textTemplate.Execute(rw, t)
 		return
 	}
 
