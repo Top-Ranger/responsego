@@ -101,6 +101,14 @@ function updateWordcloud(b) {
 };
 
 document.getElementById("wc_bug").classList.add("hidden")
+
+document.getElementById("InputData").addEventListener("keydown", function(event) {
+  if(event.key === "Enter") {
+    event.preventDefault();
+    sendData('Wordcloud', document.getElementById('InputData').value);
+    document.getElementById('InputData').value = '';
+  }
+});
 </script>
 `))
 
