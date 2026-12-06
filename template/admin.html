@@ -539,7 +539,12 @@
       if(label === "") {
         label = window.location.pathname.split("/").slice(-1)[0];
       }
-      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": pending.Auto === true});
+      var key = pending.From + "\n" + pending.Data;
+      if(pending.Auto === true) {
+        // Rolling auto-save: keep only the latest auto-save per element, so the list is not spammed
+        cache = cache.filter(function(e) { return !(e.Auto === true && e.Key === key); });
+      }
+      cache.push({"Label": label, "Timestamp": Date.now(), "Data": data, "Auto": pending.Auto === true, "Key": key});
       try {
         localStorage.setItem(lsDownloadName, JSON.stringify(cache));
       } catch (e) {
